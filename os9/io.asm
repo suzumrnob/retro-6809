@@ -718,7 +718,7 @@ FLUSH1   clr ,x+
          puls b,x,pc
 * <SDRV <SLSN のセクタ → X=置き場
 RDSEC    pshs y
-         lda DKCHG            ページ側が円盤を書き換えたら、覚えている分を捨てる
+         lda DKCHG            ページ側がディスクを書き換えたら、覚えている分を捨てる
          beq RDSEC0
          lbsr FLUSH
 RDSEC0   equ *
@@ -1086,7 +1086,7 @@ RWALK1   lda ,x
          leax 1,x
          lda ,x
          anda #127
-RWALK2   cmpa #'@             /d0@ は円盤そのもの
+RWALK2   cmpa #'@             /d0@ はディスクそのもの
          beq RWALKR
          lbsr ISNAM
          bcs RWALK8

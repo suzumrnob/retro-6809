@@ -124,7 +124,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <button id="asmrun" class="pri">アセンブルして実行</button>
 <button id="tomon">モニターの書き方で出す</button>
 </div>
-<div class="bar" style="margin-bottom:8px"><label class="bar">名前 <input id="fname" class="mono" style="width:11em" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false"></label><button id="tosrc">ソースを円盤へ保存</button><span class="hint" id="srcdir"></span></div>
+<div class="bar" style="margin-bottom:8px"><label class="bar">名前 <input id="fname" class="mono" style="width:11em" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false"></label><button id="tosrc">ソースをディスクへ保存</button><span class="hint" id="srcdir"></span></div>
 <textarea id="src" spellcheck="false" aria-label="ソース"></textarea>
 <ul id="asmerr" hidden></ul>
 <p id="asmmsg" role="status"></p>
@@ -143,7 +143,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </div>
 <input type="file" id="fadd" multiple hidden><input type="file" id="fimg" hidden>
 <p id="dmsg" role="status" class="hint"></p>
-<p class="hint">中身はこのブラウザに自動で保存されます。イメージの形は OS-9 の標準（RBF、.dsk/.os9）で、OS-9 の本体が入っていない円盤は /d0・/d1 で読み書きできます（1 クラスタ 1 セクタのもの）。</p>
+<p class="hint">中身はこのブラウザに自動で保存されます。イメージの形は OS-9 の標準（RBF、.dsk/.os9）で、OS-9 の本体が入っていないディスクは /d0・/d1 で読み書きできます（1 クラスタ 1 セクタのもの）。</p>
 </div>
 <div class="pane help" id="p-help" hidden>
 <p>MC6809（2 MHz）を積んだ、富士通 FM-11 風の機械です。FM-11 そのものではなく、画面の見え方とメモリの切り替え方を参考にした自作の機械です。左上で「OS-9 互換の OS」と「モニター」を選べます。プログラムはアセンブラ、C、BASIC09 互換の言語、Modula-2 で書けます。</p>
@@ -159,7 +159,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <tr><td>procs　kill 番号　w</td><td>動いているプロセス / 止める / うしろのものを待つ</td></tr>
 <tr><td>mdir　mdir e　ident f</td><td>メモリにあるモジュール / くわしく / ファイルの中のモジュール</td></tr>
 <tr><td>load m　unlink m</td><td>モジュールをメモリに置いておく / 外す</td></tr>
-<tr><td>free　mfree　date t</td><td>円盤の空き / メモリの空き / 日付と時刻</td></tr>
+<tr><td>free　mfree　date t</td><td>ディスクの空き / メモリの空き / 日付と時刻</td></tr>
 <tr><td>edit f</td><td>画面で直すエディター。^S 保存 ^Q 終わり ^F さがす ^K 行を切り取る ^Y 貼る。矢印、PageUp・PageDown、Home も使えます</td></tr>
 <tr><td>cc f.c　asm f.a</td><td>C コンパイラー / アセンブラ（下に説明）</td></tr>
 <tr><td>basic09</td><td>BASIC09 互換の言語（下に説明）</td></tr>
@@ -205,7 +205,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <h3>OS-9 用のアセンブラ</h3>
 <p>OS-9 の中では <code>asm f.a</code>（<code>-l</code> で一覧）です。左の「プログラム」でも <code>mod</code> ～ <code>emod</code> を書くと、OS-9 のモジュールとして /h0/CMDS に入ります。1 つのソースに、いくつモジュールがあっても構いません。<code>use os9defs</code> で定数（E$EOF、READ. など）が使えます。</p>
 <table>
-<tr><td>F$Link　F$Load　F$UnLink</td><td>名前でモジュールをさがす / 円盤から読み込む / 返す（動的リンク）</td></tr>
+<tr><td>F$Link　F$Load　F$UnLink</td><td>名前でモジュールをさがす / ディスクから読み込む / 返す（動的リンク）</td></tr>
 <tr><td>F$Fork　F$Wait　F$Chain　F$Exit</td><td>プロセスを作る / 終わりを待つ / 別のものに替わる / 終わる</td></tr>
 <tr><td>F$Mem　F$Send　F$Icpt　F$Sleep</td><td>データの場所を増減 / シグナルを送る / 受ける / 眠る（1/60 秒）</td></tr>
 </table>
@@ -327,26 +327,26 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </section>
 </div>
 </main>
-<script src="fonts.js?v=5"></script>
-<script src="fonts-kana.js?v=5"></script>
-<script src="cpu.js?v=5"></script>
-<script src="asm.js?v=5"></script>
-<script src="screen.js?v=5"></script>
-<script src="rom.js?v=5"></script>
-<script src="devices.js?v=5"></script>
-<script src="samples.js?v=5"></script>
-<script src="samples-os9.js?v=5"></script>
-<script src="samples-c.js?v=5"></script>
-<script src="clib.js?v=5"></script>
-<script src="cc.js?v=5"></script>
-<script src="rbf.js?v=5"></script>
-<script src="os9disk.js?v=5"></script>
-<script src="osdisk.js?v=5"></script>
-<script src="b09.js?v=5"></script>
-<script src="samples-b09.js?v=5"></script>
-<script src="m2.js?v=5"></script>
-<script src="samples-m2.js?v=5"></script>
-<script src="osc.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="fonts.js?v=6"></script>
+<script src="fonts-kana.js?v=6"></script>
+<script src="cpu.js?v=6"></script>
+<script src="asm.js?v=6"></script>
+<script src="screen.js?v=6"></script>
+<script src="rom.js?v=6"></script>
+<script src="devices.js?v=6"></script>
+<script src="samples.js?v=6"></script>
+<script src="samples-os9.js?v=6"></script>
+<script src="samples-c.js?v=6"></script>
+<script src="clib.js?v=6"></script>
+<script src="cc.js?v=6"></script>
+<script src="rbf.js?v=6"></script>
+<script src="os9disk.js?v=6"></script>
+<script src="osdisk.js?v=6"></script>
+<script src="b09.js?v=6"></script>
+<script src="samples-b09.js?v=6"></script>
+<script src="m2.js?v=6"></script>
+<script src="samples-m2.js?v=6"></script>
+<script src="osc.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

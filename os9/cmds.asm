@@ -856,7 +856,7 @@ decf     rmb 1
 cnt      rmb 2
 left     rmb 2
 nbuf     rmb 16
-* 円盤の空き   free [/d0]
+* ディスクの空き   free [/d0]
 MAIN     lbsr SKIP
          bne FR1
          leax FRH0,pcr

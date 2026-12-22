@@ -26,7 +26,7 @@ msg      fcc "HELLO, "
 eom      equ *
 `},
 {name:'OS-9 動的リンク（部品を実行中に読み込む）',run:'talk english; talk japanese; talk french',src:`* 3 つのモジュールを作る。talk は、引数の名前のモジュールを
-* 実行中にさがして (F$Link)、なければ円盤から読み込んで (F$Load) 呼び出す
+* 実行中にさがして (F$Link)、なければディスクから読み込んで (F$Load) 呼び出す
 * talk を直さずに、部品だけを足したり入れ替えたりできる
          use os9defs
          mod eom1,name1,Prgrm+Objct,ReEnt+1,start,size

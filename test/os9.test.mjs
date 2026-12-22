@@ -5,8 +5,8 @@ const step=()=>{c.step();if(c.cycles>=M.next)M.event()},run=n=>{const e=c.cycles
 const cmd=(l,n)=>{out='';M.paste(l+'\r');const r=prompt(n);if(!r)console.log('戻らない:',l,'PC',c.pc.toString(16),JSON.stringify(out.slice(-200)));return out.slice(l.length).replace(/^\r?\n/,'').replace(/OS9:$/,'').replace(/\r/g,'')};
 const has=(l,re,n)=>{const o=cmd(l,n);T.ok(re.test(o),l+' → '+JSON.stringify(o));return o},is=(l,s,n)=>{const o=cmd(l,n);T.ok(o===s,l+' → '+JSON.stringify(o));return o};
 const H=()=>new RBF(M.disks[2].data);
-// 円盤の点検: 空きの表と、使っている所が合うか
-const check=(d,t)=>{const r=new RBF(d),u=new Uint8Array(r.total);let bad=0;const use=(a,n)=>{for(let i=0;i<n;i++){if(u[a+i])bad++;u[a+i]=1}};use(0,1+Math.ceil(r.total/2048));const w=f=>{use(f,1);for(const s of r.segs(f))use(s.at,s.n);if(r.b[f*256]&128)for(const e of r.dirFD(f))if(e.name!=='.'&&e.name!=='..')w(e.fd)};w(r.root);let q=0;for(let i=0;i<r.total;i++)if(!!r.bit(i)!==!!u[i])q++;T.ok(!bad&&!q,`${t}: 円盤の点検 二重 ${bad} 食い違い ${q}`)};
+// ディスクの点検: 空きの表と、使っている所が合うか
+const check=(d,t)=>{const r=new RBF(d),u=new Uint8Array(r.total);let bad=0;const use=(a,n)=>{for(let i=0;i<n;i++){if(u[a+i])bad++;u[a+i]=1}};use(0,1+Math.ceil(r.total/2048));const w=f=>{use(f,1);for(const s of r.segs(f))use(s.at,s.n);if(r.b[f*256]&128)for(const e of r.dirFD(f))if(e.name!=='.'&&e.name!=='..')w(e.fd)};w(r.root);let q=0;for(let i=0;i<r.total;i++)if(!!r.bit(i)!==!!u[i])q++;T.ok(!bad&&!q,`${t}: ディスクの点検 二重 ${bad} 食い違い ${q}`)};
 check(M.disks[2].data,'最初');check(M.disks[0].data,'空');
 M.reset('os9');T.ok(prompt(),'起動');T.ok(/Welcome/.test(out),'startup が動く');
 const mf=cmd('mfree');T.ok(/^\d+K bytes/.test(mf),'mfree '+mf);
@@ -21,7 +21,7 @@ is('del f1 f2','');has('dir',/(?!.*f1)(?=[^]*third)/);has('list f1',/216/);
 is('makdir D1','');is('makdir D1/SUB','');is('copy third d1/sub/deep','');is('list d1/sub/deep','line one\nline one\n');is('chd d1/sub','');is('list deep','line one\nline one\n');is('pwd','/h0/D1/SUB\n');is('list ../../third','line one\nline one\n');is('list .../third','line one\nline one\n');is('chd /h0','');is('pwd','/h0\n');has('del d1',/214/);has('makdir d1',/218/);
 is('deldir d1','');has('dir',/^(?![^]*D1)/);check(M.disks[2].data,'deldir のあと');
 has('attr third -w',/^-----\w*r\n|^---wr-r\n|^------*r\n/);has('attr third',/r\n$/);is('attr third w','------wr\n');has('attr third pr',/^----r-wr\n/);
-// 大きなファイル・別の円盤
+// 大きなファイル・別のディスク
 {const b=new Uint8Array(70001);for(let i=0;i<b.length;i++)b[i]=i*7+(i>>8);H().write('big',b);is('copy big /d0/big','',2e8);const g=new RBF(M.disks[0].data).read('big');T.ok(g&&g.length===b.length&&g.every((v,i)=>v===b[i]),'70001 バイトの copy');is('cmp big /d0/big','4465 bytes compared, 0 bytes different\n',9e8);check(M.disks[0].data,'/d0');is('del /d0/big big','',4e8);check(M.disks[0].data,'/d0 削除後');check(M.disks[2].data,'/h0 削除後');T.ok(new RBF(M.disks[0].data).free===2560-11,'/d0 の空き '+new RBF(M.disks[0].data).free)}
 has('free /d0',/BLANK DISK: capacity 2560 sectors \(256 bytes\)\n2549 free sectors, 637K bytes\n/);is('chd /d0','');is('pwd','/d0\n');is('echo on d0 >a','');is('list a','on d0\n');is('chd /h0','');is('del /d0/a','');
 // パイプ

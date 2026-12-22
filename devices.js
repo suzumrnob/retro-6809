@@ -62,7 +62,7 @@ dkCmd(c){const k=this.dk,d=this.disks[k.d],a=k.l*256;k.p=0;k.b=k.w=null;if(!d||a
 dkOut(v){const k=this.dk;if(!k.w)return;k.w[k.p++]=v;if(k.p===256){const d=this.disks[k.d];d.data.set(k.w,k.l*256);d.dirty=true;k.w=null}}
 // 開発用の装置: FD30 書 命令 (種類 1、今のディレクトリと実行用のディレクトリ 8 バイト、引数、13) 読 返事  FD31 0 ならうまくいった
 toolIn(v){const b=this.tb=this.tb||[];if(b.length<9||v!==13){if(b.length<400)b.push(v);return}this.tb=null;const r=typeof OSTOOL==='undefined'?{st:208,out:''}:OSTOOL.run(this,String.fromCharCode(b[0]),b.slice(1,9),String.fromCharCode(...b.slice(9)));this.toolOut=r.out;this.toolSt=r.st;this.dkChg=true}
-// ページ側から円盤を書き換える前に、OS の本体の途中でない所まで進める
+// ページ側からディスクを書き換える前に、OS の本体の途中でない所まで進める
 settle(){if(this.boot!=='os9')return;for(let i=0;i<2e6&&this.cpu.pc>=0xc000&&this.cpu.wait!==2;i++){this.cpu.step();if(this.cpu.cycles>=this.next)this.event()}this.dkChg=true}
 draw(px){this.t.draw(px,this.t.cur&&performance.now()%800<480?this.t.y*80+Math.min(79,this.t.x):-1)}
 text(){return this.t.text()}
