@@ -58,7 +58,7 @@ const crc=(b,c=0xffffff)=>{for(const x of b){let a=x^(c>>16&255);c=c<<8&0xffffff
 const COND={IFEQ:v=>v===0,IFNE:v=>v!==0,IFGT:v=>v>0,IFGE:v=>v>=0,IFLT:v=>v<0,IFLE:v=>v<=0,IF:v=>v!==0};
 function assemble(src,opt={}){
 // ----- use（ほかのファイル）とマクロを開く -----
-const errors=[],seen=new Set(),err=(n,e)=>{if(typeof e!=='string')throw e;if(!seen.has(n)){seen.add(n);errors.push({line:n,msg:e})}};
+const errors=[],seen=new Set(),err=(n,e,raw)=>{if(typeof e!=='string')throw e;if(!seen.has(n+"|"+raw)){seen.add(n+"|"+raw);errors.push({line:n,msg:e,raw})}};
 let L=[];const mac=new Map();let mn=0;
 const load=(text,ln,dep)=>{const ls=text.split(/\r?\n/);let cur=null;for(let i=0;i<ls.length;i++){const n=ln||i+1,raw=ls[i];let q;try{q=parse(raw)}catch(e){L.push({n,raw,bad:e});continue}
 if(cur){if(q.op==='ENDM'){mac.set(cur.name,cur.b);cur=null}else cur.b.push(raw);continue}
@@ -117,11 +117,11 @@ if(q.length>2)no();if(ind){if(t.x===undefined)no();opc(t.x);out.push(0x9f);wd(ev
 const f=/^[<>]/.exec(s),e=f?s.slice(1):s,v=ev(e);if(l.big===undefined)l.big=f?f[0]==='>':und||(v>>8&255)!==dp||v>0xffff;if(t.d===undefined)no();if(l.big){opc(t.e);wd(v&0xffff)}else{opc(t.d);out.push(v&255)}}}
 if(S){list.push({n:l.n,a:at,b:out,raw:l.raw});if(mod){for(const b of out)mod.b.push(b)}else for(let i=0;i<out.length;i++){const a=pc+i&0xffff;if(bytes.has(a)&&!errors.length)throw'番地 $'+hex(a,4)+' に二重に書いています';bytes.set(a,out[i])}}
 if(!S)l.len=out.length;pc=pc+out.length&0xffff;if(O==='EMOD'){if(S)mods.push(Uint8Array.from(mod.b));mod=null}
-}catch(e){if(S||!/未定義/.test(e))err(l.n,e);if(S&&l.len)pc=at+l.len&0xffff}}
+}catch(e){if(S||!/未定義/.test(e))err(l.n,e,l.raw);if(S&&l.len)pc=at+l.len&0xffff}}
 if(cond.length)err(src.split('\n').length,'ENDC がありません');if(mod)err(mod.n,'emod がありません')
 // 前方参照の EQU を決める
 if(!S)for(let k=0;k<6;k++){let ch=false;for(const l of L)if(l.late&&l.label){try{let u=false;const v=evalExpr(l.arg,{pc:0,get:n=>{const x=sym.get(n.toUpperCase());if(x===undefined)u=true;return x||0}});if(!u&&sym.get(l.label.toUpperCase())!==v){sym.set(l.label.toUpperCase(),v);own.set(l.label.toUpperCase(),l.n);ch=true}}catch(e){}}if(!ch)break}}
 errors.sort((a,b)=>a.line-b.line);return{errors,bytes,start,sym,list,mods,lines:src.split(/\r?\n/)}}
 function listingText(r){const em=new Map(r.errors.map(e=>[e.line,e.msg])),o=[];for(const e of r.list){if(em.has(e.n)){o.push('*** '+em.get(e.n));em.delete(e.n)}let h='';if(e.eq!==undefined)h='     ='+hex(e.eq&0xffff,4);else if(e.a!==undefined&&(e.b.length||e.raw.trim()))h=hex(e.a,4)+(e.dt?'d ':'  ')+e.b.slice(0,5).map(b=>hex(b,2)).join('')+(e.b.length>5?'+':'');o.push(h.padEnd(18)+e.raw)}for(const[n,m]of em)o.push(`*** ${n}: ${m}`);return o.join('\n')}
-G.Asm6809={assemble,dis,hex,listingText,evalExpr,crc,SVC,SVN,T};
+G.Asm6809={crc1:(c,x)=>{let a=x^(c>>16&255);c=c<<8&0xffffff;c^=a<<1^a<<6;let p=a;p^=p>>4;p^=p>>2;p^=p>>1;if(p&1)c^=0x800021;return c&0xffffff},assemble,dis,hex,listingText,evalExpr,crc,SVC,SVN,T};
 })(typeof window!=='undefined'?window:globalThis);

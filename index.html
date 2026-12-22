@@ -39,7 +39,7 @@ select,input[type=text],input:not([type]){background:var(--pan2);border:1px soli
 </head>
 <body>
 <header>
-<h1>RETRO-6809 エミュレータ<small>MC6809 CPU ＋ FM-11 風の画面 ＋ 逆アセンブル付きモニター・ブラウザで動作</small></h1>
+<h1>RETRO-6809 エミュレータ<small>MC6809 CPU ＋ FM-11 風の画面 ＋ OS-9 互換の自作 OS・ブラウザで動作</small></h1>
 <div class="leds" id="leds" aria-label="フロントパネル：アドレスとデータのランプ"></div>
 </header>
 <main>
@@ -63,6 +63,7 @@ select,input[type=text],input:not([type]){background:var(--pan2);border:1px soli
 <div class="con">
 <section>
 <div class="bar" style="margin-bottom:10px">
+<select id="boot" aria-label="起動するもの"><option value="os9">OS-9 互換の OS</option><option value="mon">モニター（ROM）</option></select>
 <span id="led-run" title="実行中ランプ"></span>
 <button id="run" class="pri">▶ 実行 (F5)</button>
 <button id="stop">■ 停止</button>
@@ -74,9 +75,10 @@ select,input[type=text],input:not([type]){background:var(--pan2);border:1px soli
 <button id="cls">画面消去</button>
 </div>
 <div id="crt" tabindex="0" aria-label="コンソール端末。クリックしてキー入力"><canvas id="cv" width="640" height="200" style="aspect-ratio:820/560;max-width:820px"></canvas></div>
-<p class="hint"><span class="h1">画面をクリックするとキーボードで入力できます。</span>モニターの印は「*」です。「?」で命令の一覧が出ます。</p>
+<p class="hint"><span class="h1">画面をクリックするとキーボードで入力できます。</span><span id="bhint"></span></p>
 <div class="bar"><input id="mline" placeholder="スマホ用：ここに打って送信（最後に Enter が付きます）" autocomplete="off" autocapitalize="characters"><button id="msend">送信</button><button id="mesc">ESC</button><button id="mbrk">Ctrl+C</button></div>
 <div id="st" role="status"></div>
+<div id="lptbox" hidden><div class="bar"><b>プリンタ</b><button id="lptclr">消す</button></div><pre class="out" id="lpt"></pre></div>
 </section>
 <style>
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
@@ -92,6 +94,8 @@ pre.out{background:#0a1a36;border:1px solid var(--line);border-radius:8px;paddin
 .pane h3{margin:14px 0 6px;font-size:15px}
 .help table{border-collapse:collapse;width:100%;font-size:14px}
 .help td,.help th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+.help td:first-child{overflow-wrap:anywhere}
+@media(max-width:600px){.help td:first-child{white-space:normal!important}}
 .help code,.help td:first-child{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
 .ftab{border-collapse:collapse;width:100%;margin-top:8px;font-size:14px}
 .ftab th,.ftab td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
@@ -108,6 +112,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <section>
 <div class="tabs" role="tablist">
 <button class="on" data-p="p-asm">アセンブラ</button>
+<button data-p="p-disk">ディスク</button>
 <button data-p="p-help">使い方</button>
 </div>
 <div class="pane" id="p-asm">
@@ -122,8 +127,53 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <p id="asmmsg" role="status"></p>
 <pre class="out" id="lst" aria-label="リスト" hidden></pre>
 </div>
+<div class="pane" id="p-disk" hidden>
+<div class="bar">
+<select id="drv" aria-label="ディスク"><option value="2">/h0 ハードディスク</option><option value="0">/d0 フロッピー</option><option value="1">/d1 フロッピー</option></select>
+<button id="dup">上へ</button><span id="dpath" class="mono"></span>
+</div>
+<div class="twrap"><table class="ftab"><thead><tr><th>名前</th><th class="num">大きさ</th><th>属性</th><th>日付</th><th></th></tr></thead><tbody id="dlist"></tbody></table></div>
+<p class="hint" id="dinfo"></p><div class="meter"><div id="dbar"></div></div>
+<div class="bar" style="margin-top:10px">
+<button id="dadd">ファイルを入れる</button><label class="bar"><input type="checkbox" id="dtext" checked> 文字のファイルは改行を CR に直す</label>
+<button id="dsave">イメージを保存</button><button id="dload">イメージを入れる</button><button id="dnew">初期化</button>
+</div>
+<input type="file" id="fadd" multiple hidden><input type="file" id="fimg" hidden>
+<p id="dmsg" role="status" class="hint"></p>
+<p class="hint">中身はこのブラウザに自動で保存されます。イメージの形は OS-9 の標準（RBF、.dsk/.os9）で、OS-9 の本体が入っていない円盤は /d0・/d1 で読み書きできます（1 クラスタ 1 セクタのもの）。</p>
+</div>
 <div class="pane help" id="p-help" hidden>
-<p>MC6809（2 MHz）を積んだ、富士通 FM-11 風の機械です。FM-11 そのものではなく、画面の見え方とメモリの切り替え方を参考にした自作の機械です。このあと、OS-9 互換の OS と、C・BASIC09・Modula-2 を載せていきます（作成中）。</p>
+<p>MC6809（2 MHz）を積んだ、富士通 FM-11 風の機械です。FM-11 そのものではなく、画面の見え方とメモリの切り替え方を参考にした自作の機械です。左上で「OS-9 互換の OS」と「モニター」を選べます。C・BASIC09・Modula-2 はこのあと載せていきます（作成中）。</p>
+<h3>OS-9 互換の OS</h3>
+<p>システムコールの番号と渡し方、モジュールとディスクの形を OS-9 レベル 2 に合わせた、自作の OS です。Microware の OS-9 そのものではないので、すべての機能はそろっていません。Enter で実行、ESC は入力の終わり、Ctrl+C は中断、Ctrl+A は前の行の呼び戻しです。大文字・小文字は区別しません。</p>
+<table>
+<tr><td>dir　dir e　dir x</td><td>一覧 / くわしく / 実行用のディレクトリ</td></tr>
+<tr><td>list f　copy a b　del f</td><td>表示 / 写す（同じ名前があるとエラー 218）/ 消す</td></tr>
+<tr><td>rename a b　attr f -w</td><td>名前を変える / 属性を見る・変える（e w r pe pw pr s d）</td></tr>
+<tr><td>makdir d　deldir d</td><td>ディレクトリを作る / 中身ごと消す</td></tr>
+<tr><td>chd d　chx d　pwd</td><td>今のディレクトリ / 実行用のディレクトリを移る / 今いる所。「..」は 1 つ上、「...」は 2 つ上</td></tr>
+<tr><td>build f　merge a b　dump f</td><td>打ってファイルを作る（空の行で終わり）/ つなぐ / 16 進表示</td></tr>
+<tr><td>procs　kill 番号　w</td><td>動いているプロセス / 止める / うしろのものを待つ</td></tr>
+<tr><td>mdir　mdir e　ident f</td><td>メモリにあるモジュール / くわしく / ファイルの中のモジュール</td></tr>
+<tr><td>load m　unlink m</td><td>モジュールをメモリに置いておく / 外す</td></tr>
+<tr><td>free　mfree　date t</td><td>円盤の空き / メモリの空き / 日付と時刻</td></tr>
+<tr><td>help</td><td>命令の一覧（英語）</td></tr>
+<tr><td>a ! b</td><td>パイプ。例 <code>list sys/help ! dump</code></td></tr>
+<tr><td>a &amp;　a ; b　(a; b)</td><td>うしろで動かす / 続けて / まとめて</td></tr>
+<tr><td>&lt;f　&gt;f　&gt;&gt;f　#16k</td><td>入力 / 出力 / エラーの行き先 / メモリを足す</td></tr>
+<tr><td>/h0 /d0 /d1 /term /p /nil</td><td>ハードディスク / フロッピー / 画面とキー / プリンタ（下に出ます）/ 捨てる</td></tr>
+</table>
+<p>命令を書いたファイルは、名前を打てば実行できます。起動すると /h0/startup を実行します。よく出るエラー: 214 使えない（属性・種類が違う）、215 名前が正しくない、216 ない、218 もうある、221 モジュールがない、207 メモリが足りない。</p>
+<h3>OS-9 用のアセンブラ</h3>
+<p>左の「アセンブラ」で <code>mod</code> ～ <code>emod</code> を書くと、OS-9 のモジュールとして /h0/CMDS に入ります。1 つのソースに、いくつモジュールがあっても構いません。<code>use os9defs</code> で定数（E$EOF、READ. など）が使えます。</p>
+<table>
+<tr><td>F$Link　F$Load　F$UnLink</td><td>名前でモジュールをさがす / 円盤から読み込む / 返す（動的リンク）</td></tr>
+<tr><td>F$Fork　F$Wait　F$Chain　F$Exit</td><td>プロセスを作る / 終わりを待つ / 別のものに替わる / 終わる</td></tr>
+<tr><td>F$Mem　F$Send　F$Icpt　F$Sleep</td><td>データの場所を増減 / シグナルを送る / 受ける / 眠る（1/60 秒）</td></tr>
+</table>
+<p>ほかに F$ID、F$SPrior、F$PErr、F$Time、F$CRC、F$PrsNam、F$CmpNam、F$SchBit、F$AllBit、F$DelBit、F$UnLoad が使えます。F$GPrDsc、F$GModDr、F$GBlkMp、F$CpyMem の中身は、この OS だけの並びです。</p>
+<p>入出力は I$Open、Create、Close、Dup、Read、ReadLn、Write、WritLn、Seek、Delete、DeletX、MakDir、ChgDir、GetStt（SS.Opt、Ready、Size、Pos、EOF、DevNm、FD、ScSiz）、SetStt（SS.Opt、Size、FD）です。</p>
+<p>1 つのプロセスが使える番地は 0000H～BFFFH（48KB、データとつないだモジュールの合計）です。データは下から、モジュールは上から置きます。</p>
 <h3>モニター</h3>
 <table>
 <tr><td>D 1000 10FF / D</td><td>メモリを見る（範囲は省略できます）/ 続き</td></tr>
@@ -151,7 +201,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <tr><td>F000H～FFFFH</td><td>ROM（FD93H の bit0 を 1 にすると RAM）</td></tr>
 <tr><td>FD00H　FD01H</td><td>打った文字・表示 / bit7 打たれている、bit0 中断</td></tr>
 <tr><td>FD03H　FD04H</td><td>1/60 秒の合図（読むと消える）/ 割り込みの許可 bit0 時計 bit1 キー</td></tr>
-<tr><td>FD08H～FD0DH</td><td>時計（年 月 日 時 分 秒）</td></tr>
+<tr><td>FD08H～FD0DH</td><td>時計（年 月 日 時 分 秒。年は 1900 を引いた数）</td></tr>
 <tr><td>FD80H～FD8FH</td><td>メモリの窓（MMR）。4KB ずつ 16 個、512KB の RAM から選ぶ。FD93H の bit7 で有効、FD90H で 8 組を切り替え</td></tr>
 </table>
 <h3>画面の制御</h3>
@@ -172,7 +222,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <tr><td>名前,pcr</td><td>PC からの差で指す（どの番地でも動く）</td></tr>
 <tr><td>ifeq ifne ifgt … else endc</td><td>条件で組み立てる所を変える</td></tr>
 <tr><td>名前 macro … endm</td><td>マクロ。\1～\9 が引数、\@ は毎回違う番号</td></tr>
-<tr><td>mod　emod　os9 F$Exit</td><td>OS-9 のモジュールとシステムコール（使えるのは OS ができてから）</td></tr>
+<tr><td>mod　emod　os9 F$Exit</td><td>OS-9 のモジュールとシステムコール</td></tr>
 </table>
 <p class="hint">ROM と画面は一から書いたもので、富士通の ROM は含みません。富士通、Microware とは関係ありません。文字の形は font8x8（パブリックドメイン）と美咲フォント（自由に利用・再配布可）です。</p>
 </div>
@@ -239,14 +289,18 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </section>
 </div>
 </main>
-<script src="fonts.js?v=1"></script>
-<script src="fonts-kana.js?v=1"></script>
-<script src="cpu.js?v=1"></script>
-<script src="asm.js?v=1"></script>
-<script src="screen.js?v=1"></script>
-<script src="rom.js?v=1"></script>
-<script src="devices.js?v=1"></script>
-<script src="samples.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="fonts.js?v=2"></script>
+<script src="fonts-kana.js?v=2"></script>
+<script src="cpu.js?v=2"></script>
+<script src="asm.js?v=2"></script>
+<script src="screen.js?v=2"></script>
+<script src="rom.js?v=2"></script>
+<script src="devices.js?v=2"></script>
+<script src="samples.js?v=2"></script>
+<script src="samples-os9.js?v=2"></script>
+<script src="rbf.js?v=2"></script>
+<script src="os9disk.js?v=2"></script>
+<script src="osdisk.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,4 @@
+* This file is run once when the system starts
+echo
+echo Welcome to RETRO OS-9.  Type HELP for the list of commands.
+echo

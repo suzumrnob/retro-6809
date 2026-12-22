@@ -35,8 +35,10 @@ case'?':return'D 1000 10FF    DUMP               R / R X 1234   REGISTERS\r1000:
 // ===== 本体 =====
 // 512KB の RAM を 4KB ずつ 16 個の窓で見る（FM-11 と同じ考えの MMR）。FD00～FDFF は入出力、F000～ は ROM（切り離せる）
 class Machine{
-constructor(){this.clock=2e6;this.ram=new Uint8Array(0x80000);this.rom=Uint8Array.from(atob(ROM6809.rom),c=>c.charCodeAt(0));this.t=new Terminal();this.mon=new MonDevice(this);this.mon.monRet=ROM6809.MONRET;this.fifo=[];this.lpt='';this.idle=0;this.mmr=new Uint8Array(128);this.ev=[];this.reset()}
-reset(boot){this.boot=boot;this.t.reset();this.fifo=[];this.brk=false;this.sys=0;this.task=0;for(let i=0;i<128;i++)this.mmr[i]=0x30+(i&15);this.irqM=0;this.tick=0;this.mon.o=this.mon.l='';this.mon.act=0;this.mon.u=null;this.mon.armed=false;if(this.cpu){this.cpu.reset();this.next=this.cpu.cycles+33333}}
+constructor(){this.clock=2e6;this.ram=new Uint8Array(0x80000);this.rom=Uint8Array.from(atob(ROM6809.rom),c=>c.charCodeAt(0));this.t=new Terminal();this.mon=new MonDevice(this);this.mon.monRet=ROM6809.MONRET;this.fifo=[];this.lpt='';this.idle=0;this.mmr=new Uint8Array(128);this.ev=[];this.disks=[null,null,null];this.reset()}
+reset(boot){this.boot=boot;this.t.reset();this.fifo=[];this.brk=false;this.sys=0;this.dk={d:0,l:0,s:0,p:0,w:null,b:null};this.crc=0xffffff;this.task=0;for(let i=0;i<128;i++)this.mmr[i]=0x30+(i&15);this.irqM=0;this.tick=0;this.mon.o=this.mon.l='';this.mon.act=0;this.mon.u=null;this.mon.armed=false;if(this.cpu){this.cpu.reset();this.next=this.cpu.cycles+33333}if(boot==='os9')this.bootOS9()}
+// 起動用ディスク (/h0) の LSN0 が指す OS9Boot を、最後の 16KB に読み込んで飛ぶ
+bootOS9(){const d=this.disks[2];let m='';if(!d)m='NO BOOT DISK';else{const b=d.data,at=(b[21]<<16|b[22]<<8|b[23])*256,n=b[24]<<8|b[25];if(!n||n>0x4000)m='OS9Boot NOT FOUND ON /h0';else{this.ram.fill(0);this.ram.set(b.subarray(at,at+n),0x3c000);this.cpu.pc=0xc000}}for(const c of m)this.t.put(c.charCodeAt(0))}
 phys(a){return(this.sys&0x80?this.mmr[this.task*16+(a>>12)]&127:0x30+(a>>12))<<12|a&0xfff}
 rd(a){if((a&0xff00)===0xfd00)return this.in(a&255);if(a>=0xf000&&!(this.sys&1))return this.rom[a&0xfff];return this.ram[this.phys(a)]}
 wr(a,v){if((a&0xff00)===0xfd00)this.out(a&255,v);else if(a<0xf000||this.sys&1)this.ram[this.phys(a)]=v}
@@ -45,16 +47,19 @@ wrm(a,v){if((a&0xff00)!==0xfd00&&(a<0xf000||this.sys&1))this.ram[this.phys(a)]=v
 key(c){if(c===3||c===27)this.brk=true;if(this.fifo.length<20000)this.fifo.push(c);this.irqs()}
 paste(t){for(const c of jisEnc(t.replace(/\r\n?|\n/g,'\r')))if(c.charCodeAt(0)<256)this.fifo.push(c.charCodeAt(0));this.irqs()}
 get queued(){return this.fifo.length>0}
-ready(){return this.idle>200&&!this.queued}
+ready(){if(this.boot==='os9')return !this.queued&&/OS9:$/.test(this.text().trimEnd());return this.idle>200&&!this.queued}
 irqs(){if(this.cpu)this.cpu.irq=!!(this.tick&&this.irqM&1||this.fifo.length&&this.irqM&2)}
 event(){this.next+=33333;this.tick=0x80;this.irqs()}
 in(p){switch(p){case 0:if(this.fifo.length){this.idle=0;const c=this.fifo.shift();this.irqs();return c}this.idle++;return 0;
 case 1:{const b=this.brk?1:0;this.brk=false;return(this.fifo.length?128:0)|(this.t.x===0?64:0)|b}
 case 3:{const v=this.tick;this.tick=0;this.irqs();return v}case 4:return(this.tick?1:0)|(this.fifo.length?2:0);
-case 0x18:case 0x19:return this.mon.in(p-0x18);case 0x90:return this.task;case 0x93:return this.sys}
-if(p>=8&&p<14){const d=new Date();return[d.getFullYear()%100,d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds()][p-8]}
+case 0x14:return this.dk.s;case 0x15:return this.dk.b?this.dk.b[this.dk.p++&255]:0;case 0x1d:return this.crc>>16;case 0x1e:return this.crc>>8&255;case 0x1f:return this.crc&255;case 0x18:case 0x19:return this.mon.in(p-0x18);case 0x90:return this.task;case 0x93:return this.sys}
+if(p>=8&&p<14){const d=new Date();return[d.getFullYear()-1900,d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds()][p-8]}
 if(p>=0x80&&p<0x90)return this.mmr[this.task*16+p-0x80];return 255}
-out(p,v){switch(p){case 0:this.t.put(v);break;case 2:this.lpt+=String.fromCharCode(v);break;case 4:this.irqM=v;this.irqs();break;case 0x18:case 0x19:case 0x1a:this.mon.out(p-0x18,v);break;case 0x90:this.task=v&7;break;case 0x93:this.sys=v;break;default:if(p>=0x80&&p<0x90)this.mmr[this.task*16+p-0x80]=v}}
+out(p,v){switch(p){case 0:this.t.put(v);break;case 2:this.lpt+=String.fromCharCode(v);break;case 4:this.irqM=v;this.irqs();break;case 0x10:this.dk.d=v;break;case 0x11:this.dk.l=this.dk.l&0xffff|v<<16;break;case 0x12:this.dk.l=this.dk.l&0xff00ff|v<<8;break;case 0x13:this.dk.l=this.dk.l&0xffff00|v;break;case 0x14:this.dkCmd(v);break;case 0x15:this.dkOut(v);break;case 0x1c:this.crc=Asm6809.crc1(this.crc,v);break;case 0x1d:this.crc=this.crc&0xffff|v<<16;break;case 0x1e:this.crc=this.crc&0xff00ff|v<<8;break;case 0x1f:this.crc=this.crc&0xffff00|v;break;case 0x18:case 0x19:case 0x1a:this.mon.out(p-0x18,v);break;case 0x90:this.task=v&7;break;case 0x93:this.sys=v;break;default:if(p>=0x80&&p<0x90)this.mmr[this.task*16+p-0x80]=v}}
+// ディスク装置: FD10 番号(0 /d0, 1 /d1, 2 /h0) FD11～13 セクタ FD14 命令(1 読む 2 書く)/状態(0 よい) FD15 中身を 1 バイトずつ
+dkCmd(c){const k=this.dk,d=this.disks[k.d],a=k.l*256;k.p=0;k.b=k.w=null;if(!d||a+256>d.data.length){k.s=1;return}k.s=0;this.dkAct=k.d;if(c===1)k.b=d.data.slice(a,a+256);else if(c===2){if(d.ro){k.s=2;return}k.w=new Uint8Array(256)}else k.s=1}
+dkOut(v){const k=this.dk;if(!k.w)return;k.w[k.p++]=v;if(k.p===256){const d=this.disks[k.d];d.data.set(k.w,k.l*256);d.dirty=true;k.w=null}}
 draw(px){this.t.draw(px,this.t.cur&&performance.now()%800<480?this.t.y*80+Math.min(79,this.t.x):-1)}
 text(){return this.t.text()}
 audio(rate){const t1=this.cpu.cycles,t0=this.sndT||t1;this.sndT=t1;const n=Math.max(0,Math.min(rate/5|0,Math.round((t1-t0)/this.clock*rate))),b=new Float32Array(n);if(this.t.bell){this.t.bell=false;this.bl=rate*.12|0}for(let i=0;i<n&&this.bl>0;i++,this.bl--){this.bp=((this.bp||0)+1000/rate)%1;b[i]=(this.bp<.5?1:-1)*.07*Math.min(1,this.bl/300)}return b}}

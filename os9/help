@@ -1,0 +1,16 @@
+RETRO OS-9 COMMANDS
+ dir [e] [x] [path]    list a directory (e = details)
+ list file...          show text            copy from to    copy a file
+ del file...           delete               rename old new  rename
+ makdir / deldir dir   make / delete dir    chd / chx dir   change directory
+ pwd                   current directory    attr file [-]w  attributes
+ build file            type in a file       merge file...   join files
+ dump file             show in hex          cmp a b         compare
+ procs                 processes            kill id         stop a process
+ mdir [e]              modules in memory    ident file      module headers
+ load / unlink name    keep / drop module   mfree           free memory
+ free [/d0]            free disk space      date [t]        date and time
+ echo  display  tee  sleep  tmode  setpr id pri  w  ex
+Shell:  a ! b  pipe    a & background    a ; b  sequence
+        < file  > file  >> errors   #8k memory   (a; b)
+Devices: /h0 /d0 /d1 /term /p /nil /pipe     Keys: Ctrl+C stop, ESC end of file
