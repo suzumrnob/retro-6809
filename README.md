@@ -30,7 +30,7 @@ OS-9 と違う所:
 - ディスクは 1 クラスタ 1 セクタ、16MB まで。持ち主以外の属性（pe pw pr）は見ていません
 - 本物の OS-9 や実機では動かしていません
 
-ディスクとモジュールの形は、別に作られた道具 [ToolShed](https://github.com/nitros9project/toolshed) の `os9` で確かめました。この OS が書いた円盤は `os9 dcheck` で食い違いがなく、ToolShed が作った円盤もこの OS で読み書きできます。
+ディスクとモジュールの形は、別に作られた道具 [ToolShed](https://github.com/n6il/toolshed) の `os9` で確かめました。この OS が書いた円盤は `os9 dcheck` で食い違いがなく、ToolShed が作った円盤もこの OS で読み書きできます。
 
 
 ## 構成

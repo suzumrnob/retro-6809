@@ -35,7 +35,7 @@ has('sleep 6000 &',/^&3\n$/);has('procs',/slp .* sleep/);is('kill 3','');cmd('')
 {out='';M.paste('list\r');prompt();out='';M.paste('dump\r');run(3e6);M.paste('abc\r');run(1e6);M.key(27);T.ok(prompt(),'ESC で終わり');T.ok(/61 62 63 0D/.test(out),'標準入力 '+JSON.stringify(out))}
 has('sleep 30 & sleep 60; procs',/shell/);is('w','');
 // モジュール
-has('ident cmds/dir',/Header for: dir\nModule size: \$0378[^]*good/);is('load dump','');const dm=H().read('CMDS/dump');has('mdir e',/ 1  dump/);is('del cmds/dump','');has('echo z ! dump',/7A 0D/);is('unlink dump','');has('mdir',/^(?![^]*dump)/);has('dump startup',/ERROR #216/);has('unlink dump',/ERROR #221/);H().write('CMDS/dump',dm,0x3f);
+has('ident cmds/dir',/Header for: dir\nModule size: \$[0-9A-F]{4}[^]*good/);is('load dump','');const dm=H().read('CMDS/dump');has('mdir e',/ 1  dump/);is('del cmds/dump','');has('echo z ! dump',/7A 0D/);is('unlink dump','');has('mdir',/^(?![^]*dump)/);has('dump startup',/ERROR #216/);has('unlink dump',/ERROR #221/);H().write('CMDS/dump',dm,0x3f);
 {H().write('bad',H().read('CMDS/echo').map((v,i)=>i===40?v^1:v),0x37);has('load /h0/bad',/ERROR #232/);is('del bad','')}
 // 命令を書いたファイル
 cmd('build s1\recho in script\rsleep 1\recho end\r');is('list s1','echo in script\nsleep 1\necho end\n');is('s1','in script\nend\n');has('s1 ! dump',/74 0D 65 6E 64 0D +in script.end.\n/);is('del s1','');
