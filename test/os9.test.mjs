@@ -10,7 +10,7 @@ const check=(d,t)=>{const r=new RBF(d),u=new Uint8Array(r.total);let bad=0;const
 check(M.disks[2].data,'最初');check(M.disks[0].data,'空');
 M.reset('os9');T.ok(prompt(),'起動');T.ok(/Welcome/.test(out),'startup が動く');
 const mf=cmd('mfree');T.ok(/^\d+K bytes/.test(mf),'mfree '+mf);
-has('dir',/CMDS +SYS +DEFS +ASM +\nC +B09 +OS9Boot +startup *\n/);has('dir cmds',/shell/);has('dir e cmds',/--ewrewr +[0-9A-F]{6} +[0-9A-F]{8} +shell/);has('dir x',/echo/);
+has('dir',/CMDS +SYS +DEFS +ASM +\nC +B09 +M2 +OS9Boot *\nstartup *\n/);has('dir cmds',/shell/);has('dir e cmds',/--ewrewr +[0-9A-F]{6} +[0-9A-F]{8} +shell/);has('dir x',/echo/);
 is('echo hello  world','hello  world\n');is('echo a;echo b','a\nb\n');is('* comment','');is('','');
 has('nosuch','' && /x/ || /ERROR #216/);has('list nosuch',/ERROR #216/);has('dir startup',/ERROR #214/);has('list cmds',/ERROR #214/);
 has('procs',/2 +1 128 .*shell\n +3 +2 128 .*procs\n$/);has('mdir',/shell +mdir/);has('mdir e',/11 1 80 +1  shell/);

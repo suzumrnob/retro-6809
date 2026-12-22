@@ -9,7 +9,7 @@
 | 6809 の CPU、アセンブラ、モニター、画面 | 使えます |
 | OS-9 互換の OS（自作）、OS-9 用のアセンブラ、C、エディター | 使えます |
 | BASIC09 互換の言語 | 使えます |
-| Modula-2 | 予定 |
+| Modula-2（MODULE を実行中につなぐ） | 使えます |
 | お手元の NitrOS-9 のイメージの起動 | 予定 |
 
 富士通の ROM、Microware の OS-9 や BASIC09 は入っていません。
@@ -54,6 +54,18 @@ OS-9 と違う所:
 
 BASIC09 と違う所: `LIST` に I コードの番地は出ません。全部の手続きを 1 つにまとめるので、およそ 40KB を超えるプログラムは動きません。大きいものはデバッグなしで動かします。桁の多い REAL の表示は、本物と違うことがあります。本物の BASIC09 と並べて動かしてはいません。
 
+## Modula-2
+
+`m2.js` は、Wirth の「Programming in Modula-2」第 3 版の範囲（と LONGINT・LONGREAL）を目安に一から作ったコンパイラーです。昔の OS-9 用の Modula-2 製品とは関係がなく、命令や標準の部品の名前は合っていないかもしれません。
+
+- `MODULE` ごとに、別々の OS-9 モジュールになります。`IMPORT` した相手は、実行を始めるときに F$Link で探し、なければ F$Load で /h0/CMDS から読み込んでつなぎます。同じ部品を使うプログラムが同時に動けば、メモリの中の部品は 1 つで済みます（変数は別々です）
+- モジュールには DEFINITION の版を入れてあります。版が違う部品をつなごうとすると、始まる前に「version conflict」と出て止まります
+- `Loader` を使うと、`IMPORT` していない部品も、実行中に名前で読み込み、手続きを名前で探して呼べます
+- 標準の部品は `m2lib/` にあります。InOut、RealInOut、MathLib0、Storage、Strings、Terminal、FileSystem、Graph、OS9、Loader
+- Modula-2 を C に直し、上の C コンパイラーで機械語にします
+
+違う所: `SET` は 16 個まで、`REAL` は 4 バイト・`LONGREAL` は 8 バイトの場所を取りますが、計算の精度はどちらも C の `double` と同じ、およそ 9 桁です。割り込みの優先順位（`MODULE x [n]`）は読み飛ばします。
+
 ## 構成
 
 ビルドの要らない JavaScript です。`index.html` を開くと動きます。
@@ -66,7 +78,8 @@ BASIC09 と違う所: `LIST` に I コードの番地は出ません。全部の
 - `os9/kernel.asm` `os9/io.asm` OS の本体、`os9/cmds.asm` シェルと命令。`node tools/os9.mjs` で `os9disk.js` を作る
 - `cc.js` C コンパイラー、`clib/` ライブラリとヘッダー。`node tools/clib.mjs` で `clib.js` を作る
 - `b09.js` BASIC09 互換の言語、`clib/bas.c` その実行時ライブラリ、`os9/basic09.c` 対話の画面
-- `osc.js` OS の中の `cc` `asm` と、ページ側のコンパイラーをつなぐ装置
+- `m2.js` Modula-2 コンパイラー、`clib/m2rt.c` モジュールをつなぐ所、`m2lib/` 標準の部品
+- `osc.js` OS の中の `cc` `asm` `m2` と、ページ側のコンパイラーをつなぐ装置
 - `rbf.js` `osdisk.js` ページ側のディスクの読み書きと、最初の円盤作り
 - `app.js` 画面と実行の制御
 
@@ -80,6 +93,7 @@ BASIC09 と違う所: `LIST` に I コードの番地は出ません。全部の
     node test/crt.test.mjs
     node test/c.test.mjs
     node test/b09.test.mjs
+    node test/m2.test.mjs
     node test/cpu.test.mjs <結果.json>
 
 C は、でたらめに作った式と代入のプログラム（1 本に 75 文、60 本）を gcc でも動かし、`int` を 16 ビットにそろえて結果が同じになることを確かめました。言語の機能と小数のテストも gcc の結果と比べています。

@@ -1723,3 +1723,146 @@ z_sv     ldd [,s]
          puls x
          leax 2,x
          jmp ,x
+*= pcall      手続きの値を呼ぶ。X=入口 D=相手のデータの場所。戻り番地と自分の Y は別の置き場へ
+z_pcall  pshs u
+         pshs d
+         ldu <z_lsp
+         ldd 4,s
+         std ,u++
+         sty ,u++
+         stu <z_lsp
+         cmpu <z_lse
+         bhs z_pcov
+         puls y
+         puls u
+         leas 2,s
+         jsr ,x
+         leas -2,s
+         pshs d,x
+         ldx <z_lsp
+         ldy ,--x
+         ldd ,--x
+         stx <z_lsp
+         std 4,s
+         puls d,x,pc
+z_pcov   lbra z_stkov
+*= pv         _pv(手続き) 手続きの値 (入口と Y)
+__pv     ldx 2,s
+         tfr y,d
+         rts
+*= gldv       一緒に動いている主なモジュールの窓口
+__m2gv   ldx <z_ldv
+         ldd <z_ldv+2
+         rts
+*= sldv
+__m2sv   ldd 2,s
+         std <z_ldv
+         ldd 4,s
+         std <z_ldv+2
+         rts
+*= slnk       _m2ls(置き場, 終わり)
+__m2ls   ldd 2,s
+         std <z_lsp
+         ldd 4,s
+         std <z_lse
+         rts
+*= m2hd       モジュールの頭の番地 / 名前の番地
+__m2hd   leax 0,pcr
+         tfr x,d
+         rts
+__m2nm   leax modnam,pcr
+         tfr x,d
+         rts
+*= ixm        添字の検査。後ろに要素の数と行番号
+z_ixm    ldx ,s
+         cmpd ,x
+         bhs z_ixm1
+         leax 4,x
+         stx ,s
+         rts
+z_ixm1   ldd 2,x
+         pshs d
+         ldd #1
+         pshs d
+         lbsr __m2e
+*= m2ca       開いた配列の写しをスタックに作る _m2ca(番地, 大きさ)
+__m2ca   sty <z_la
+         stu <z_la+2
+         ldy 2,s
+         ldd 4,s
+         std <z_lb
+         ldx ,s
+         tfr s,d
+         addd #6
+         subd <z_lb
+         tfr d,u
+         subd <z_stklim
+         blo z_m2ov
+         cmpd #40
+         blo z_m2ov
+         leas -4,u
+         pshs u
+         ldd <z_lb
+         beq z_m2ca2
+         pshs d
+z_m2ca1  lda ,y+
+         sta ,u+
+         ldd ,s
+         subd #1
+         std ,s
+         bne z_m2ca1
+         leas 2,s
+z_m2ca2  puls d
+         ldy <z_la
+         ldu <z_la+2
+         jmp ,x
+z_m2ov   lbra z_stkov
+*= m2tr       TRANSFER(p1, p2)
+__m2tr   pshs y,u
+         ldd <z_lsp
+         pshs d
+         ldd <z_lse
+         pshs d
+         ldd <z_stklim
+         pshs d
+         ldx [14,s]
+         sts [12,s]
+         tfr x,s
+         puls d
+         std <z_stklim
+         puls d
+         std <z_lse
+         puls d
+         std <z_lsp
+         puls y,u,pc
+*= m2np       NEWPROCESS(手続き long, 場所, 大きさ, 変数)
+__m2np   pshs u
+         ldd 8,s
+         addd 10,s
+         tfr d,u              U=場所の上端
+         ldd 6,s
+         pshu d
+         ldd 4,s
+         pshu d
+         leax z_cor,pcr
+         pshu x
+         ldd ,s
+         pshu d
+         pshu y
+         ldx 8,s              下の 130 バイトは手続きの戻り番地の置き場
+         pshu x
+         leax 128,x
+         pshu x
+         leax 40,x
+         pshu x
+         stu [12,s]
+         puls u,pc
+z_cor    puls x
+         puls d
+         lbsr z_pcall
+         clra
+         clrb
+         pshs d
+         ldb #5
+         pshs d
+         lbsr __m2e

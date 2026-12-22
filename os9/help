@@ -13,6 +13,7 @@ RETRO OS-9 COMMANDS
  echo  display  tee  sleep  tmode  setpr id pri  w  ex
  edit file             screen editor      cc file.c       C compiler
  asm file              assembler            basic09 [file] BASIC09 language
+ m2 file.mod           Modula-2 compiler (definitions in /h0/M2)
 Shell:  a ! b  pipe    a & background    a ; b  sequence
         < file  > file  >> errors   #8k memory   (a; b)
 Devices: /h0 /d0 /d1 /term /p /nil /pipe     Keys: Ctrl+C stop, ESC end of file

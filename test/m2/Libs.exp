@@ -1,0 +1,11 @@
+ping 1 pong 10 ping 2 pong 11 ping 3 pong 12
+ 3.3333334E-01   0.3333    -2.5   0.666666667
+  1.41421  1.00000  10.0000  3.14159  -2  10 ok   6.0   9.0
+2 rec2  1.0   36 first line/second eof gone
+Libs|one|two|
+from shell
+forked
+ 0 waited
+[Shapes ready]   76 no Nope no module
+number?     42 real?   -1.250word<rest of line>
+last

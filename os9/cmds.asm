@@ -1549,6 +1549,39 @@ TL4      lbsr ENDL
          bra TL3
 TL9      ldb $FD31
          os9 F$Exit
+*@ m2 0
+parm     rmb 2
+len      rmb 2
+pd       rmb 96
+* Modula-2 のソースをモジュールにする
+MAIN     stx parm
+         std len
+         os9 F$ID
+         leax pd,u
+         os9 F$GPrDsc
+         lda #'M
+         sta $FD30
+         leax pd+40,u         今のディレクトリと、実行用のディレクトリ
+         ldb #8
+TL1      lda ,x+
+         sta $FD30
+         decb
+         bne TL1
+         ldx parm
+TL2      lda ,x+
+         sta $FD30
+         cmpa #13
+         bne TL2
+TL3      lda $FD30            返事を表示する
+         beq TL9
+         cmpa #13
+         beq TL4
+         lbsr OUTC
+         bra TL3
+TL4      lbsr ENDL
+         bra TL3
+TL9      ldb $FD31
+         os9 F$Exit
 *@ asm 0
 parm     rmb 2
 len      rmb 2
