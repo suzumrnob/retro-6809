@@ -1516,6 +1516,72 @@ HE1      lda path
          os9 I$WritLn
          bra HE1
 HEPN     fcs "/h0/SYS/help"
+*@ cc 0
+parm     rmb 2
+len      rmb 2
+pd       rmb 96
+* C のソースを実行できるモジュールにする
+MAIN     stx parm
+         std len
+         os9 F$ID
+         leax pd,u
+         os9 F$GPrDsc
+         lda #'C
+         sta $FD30
+         leax pd+40,u         今のディレクトリと、実行用のディレクトリ
+         ldb #8
+TL1      lda ,x+
+         sta $FD30
+         decb
+         bne TL1
+         ldx parm
+TL2      lda ,x+
+         sta $FD30
+         cmpa #13
+         bne TL2
+TL3      lda $FD30            返事を表示する
+         beq TL9
+         cmpa #13
+         beq TL4
+         lbsr OUTC
+         bra TL3
+TL4      lbsr ENDL
+         bra TL3
+TL9      ldb $FD31
+         os9 F$Exit
+*@ asm 0
+parm     rmb 2
+len      rmb 2
+pd       rmb 96
+* アセンブラ
+MAIN     stx parm
+         std len
+         os9 F$ID
+         leax pd,u
+         os9 F$GPrDsc
+         lda #'A
+         sta $FD30
+         leax pd+40,u         今のディレクトリと、実行用のディレクトリ
+         ldb #8
+TL1      lda ,x+
+         sta $FD30
+         decb
+         bne TL1
+         ldx parm
+TL2      lda ,x+
+         sta $FD30
+         cmpa #13
+         bne TL2
+TL3      lda $FD30            返事を表示する
+         beq TL9
+         cmpa #13
+         beq TL4
+         lbsr OUTC
+         bra TL3
+TL4      lbsr ENDL
+         bra TL3
+TL9      ldb $FD31
+         os9 F$Exit
 *@ shell 0
 cur      rmb 2                いま読んでいる所
 nam      rmb 2

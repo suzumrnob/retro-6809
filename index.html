@@ -78,6 +78,7 @@ select,input[type=text],input:not([type]){background:var(--pan2);border:1px soli
 <p class="hint"><span class="h1">画面をクリックするとキーボードで入力できます。</span><span id="bhint"></span></p>
 <div class="bar"><input id="mline" placeholder="スマホ用：ここに打って送信（最後に Enter が付きます）" autocomplete="off" autocapitalize="characters"><button id="msend">送信</button><button id="mesc">ESC</button><button id="mbrk">Ctrl+C</button></div>
 <div id="st" role="status"></div>
+<ul id="toolmsg" hidden></ul>
 <div id="lptbox" hidden><div class="bar"><b>プリンタ</b><button id="lptclr">消す</button></div><pre class="out" id="lpt"></pre></div>
 </section>
 <style>
@@ -87,7 +88,7 @@ select,input[type=text],input:not([type]){background:var(--pan2);border:1px soli
 textarea{width:100%;background:#0a1a36;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:14px/1.5 "IBM Plex Mono",monospace;tab-size:8;resize:vertical}
 #src{min-height:340px}
 pre.out{background:#0a1a36;border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0 0;font:13px/1.45 "IBM Plex Mono",monospace;max-height:320px;overflow:auto;white-space:pre}
-#asmerr{background:#3a1020;border:1px solid #a33;border-radius:8px;padding:8px 8px 8px 28px;margin:8px 0 0;color:#ffc2c2;font-family:"IBM Plex Mono",monospace;font-size:13px}
+#asmerr,#toolmsg{background:#3a1020;border:1px solid #a33;border-radius:8px;padding:8px 8px 8px 28px;margin:8px 0 0;color:#ffc2c2;font-family:"IBM Plex Mono",monospace;font-size:13px}
 #asmerr li{cursor:pointer}
 #asmmsg{margin:8px 0 0;font-size:14px;color:#bfe6c9}
 .pane p{margin:6px 0}
@@ -111,17 +112,19 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </style>
 <section>
 <div class="tabs" role="tablist">
-<button class="on" data-p="p-asm">アセンブラ</button>
+<button class="on" data-p="p-asm">プログラム</button>
 <button data-p="p-disk">ディスク</button>
 <button data-p="p-help">使い方</button>
 </div>
 <div class="pane" id="p-asm">
 <div class="bar" style="margin-bottom:8px">
+<select id="lang" aria-label="言語"><option value="asm">アセンブラ</option><option value="c">C</option></select>
 <select id="sample" aria-label="サンプル"></select>
 <button id="asm">アセンブル</button>
 <button id="asmrun" class="pri">アセンブルして実行</button>
 <button id="tomon">モニターの書き方で出す</button>
 </div>
+<div class="bar" style="margin-bottom:8px"><label class="bar">名前 <input id="fname" class="mono" style="width:11em" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false"></label><button id="tosrc">ソースを円盤へ保存</button><span class="hint" id="srcdir"></span></div>
 <textarea id="src" spellcheck="false" aria-label="ソース"></textarea>
 <ul id="asmerr" hidden></ul>
 <p id="asmmsg" role="status"></p>
@@ -143,7 +146,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <p class="hint">中身はこのブラウザに自動で保存されます。イメージの形は OS-9 の標準（RBF、.dsk/.os9）で、OS-9 の本体が入っていない円盤は /d0・/d1 で読み書きできます（1 クラスタ 1 セクタのもの）。</p>
 </div>
 <div class="pane help" id="p-help" hidden>
-<p>MC6809（2 MHz）を積んだ、富士通 FM-11 風の機械です。FM-11 そのものではなく、画面の見え方とメモリの切り替え方を参考にした自作の機械です。左上で「OS-9 互換の OS」と「モニター」を選べます。C・BASIC09・Modula-2 はこのあと載せていきます（作成中）。</p>
+<p>MC6809（2 MHz）を積んだ、富士通 FM-11 風の機械です。FM-11 そのものではなく、画面の見え方とメモリの切り替え方を参考にした自作の機械です。左上で「OS-9 互換の OS」と「モニター」を選べます。プログラムはアセンブラと C で書けます。BASIC09・Modula-2 はこのあと載せていきます（作成中）。</p>
 <h3>OS-9 互換の OS</h3>
 <p>システムコールの番号と渡し方、モジュールとディスクの形を OS-9 レベル 2 に合わせた、自作の OS です。Microware の OS-9 そのものではないので、すべての機能はそろっていません。Enter で実行、ESC は入力の終わり、Ctrl+C は中断、Ctrl+A は前の行の呼び戻しです。大文字・小文字は区別しません。</p>
 <table>
@@ -157,6 +160,8 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <tr><td>mdir　mdir e　ident f</td><td>メモリにあるモジュール / くわしく / ファイルの中のモジュール</td></tr>
 <tr><td>load m　unlink m</td><td>モジュールをメモリに置いておく / 外す</td></tr>
 <tr><td>free　mfree　date t</td><td>円盤の空き / メモリの空き / 日付と時刻</td></tr>
+<tr><td>edit f</td><td>画面で直すエディター。^S 保存 ^Q 終わり ^F さがす ^K 行を切り取る ^Y 貼る。矢印、PageUp・PageDown、Home も使えます</td></tr>
+<tr><td>cc f.c　asm f.a</td><td>C コンパイラー / アセンブラ（下に説明）</td></tr>
 <tr><td>help</td><td>命令の一覧（英語）</td></tr>
 <tr><td>a ! b</td><td>パイプ。例 <code>list sys/help ! dump</code></td></tr>
 <tr><td>a &amp;　a ; b　(a; b)</td><td>うしろで動かす / 続けて / まとめて</td></tr>
@@ -164,8 +169,17 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <tr><td>/h0 /d0 /d1 /term /p /nil</td><td>ハードディスク / フロッピー / 画面とキー / プリンタ（下に出ます）/ 捨てる</td></tr>
 </table>
 <p>命令を書いたファイルは、名前を打てば実行できます。起動すると /h0/startup を実行します。よく出るエラー: 214 使えない（属性・種類が違う）、215 名前が正しくない、216 ない、218 もうある、221 モジュールがない、207 メモリが足りない。</p>
+<h3>C</h3>
+<p>「プログラム」で C を選ぶか、OS-9 の中で <code>edit hello.c</code> → <code>cc hello.c</code> → <code>hello</code> と打ちます。コンパイラーの本体はページの中で動き、できたモジュールは 6809 で動きます。</p>
+<table>
+<tr><td>cc a.c b.c -f=名前</td><td>いくつかのソースを 1 つに。アセンブラのソース（.a）も混ぜられます</td></tr>
+<tr><td>cc a.c -a</td><td>アセンブリの一覧を a.a に書く</td></tr>
+<tr><td>cc a.c -m=8k</td><td>スタックの大きさ（書かなければ 2KB）</td></tr>
+</table>
+<p>関数の書き方は K&amp;R と ANSI のどちらでも構いません。<code>int</code> とポインターは 16 ビット、<code>long</code> は 32 ビット、<code>char</code> は符号付きです。<code>\n</code> は OS-9 の改行（0DH）で、LF は <code>\l</code> です。<code>float</code> は 4 バイト、<code>double</code> は 8 バイト取りますが、有効な桁は double で 9 桁ほどです。ビットフィールドと、構造体そのものを引数や戻り値にすることはできません（番地を渡します）。</p>
+<p>ライブラリ: stdio（printf scanf fopen fgets fread fseek など）、string、ctype、math、malloc・free、qsort、setjmp。OS-9 のもの: open creat read readln write writeln lseek dup unlink mknod chdir getstat setstat os9fork chain wait kill intercept tsleep sleep getpid setpr system modlink modload munlink modcall _os9 getime。<code>#asm</code>～<code>#endasm</code> でアセンブラも書けます。<code>#include "f.h"</code> は、今のディレクトリ、なければ /h0/DEFS からさがします。</p>
 <h3>OS-9 用のアセンブラ</h3>
-<p>左の「アセンブラ」で <code>mod</code> ～ <code>emod</code> を書くと、OS-9 のモジュールとして /h0/CMDS に入ります。1 つのソースに、いくつモジュールがあっても構いません。<code>use os9defs</code> で定数（E$EOF、READ. など）が使えます。</p>
+<p>OS-9 の中では <code>asm f.a</code>（<code>-l</code> で一覧）です。左の「プログラム」でも <code>mod</code> ～ <code>emod</code> を書くと、OS-9 のモジュールとして /h0/CMDS に入ります。1 つのソースに、いくつモジュールがあっても構いません。<code>use os9defs</code> で定数（E$EOF、READ. など）が使えます。</p>
 <table>
 <tr><td>F$Link　F$Load　F$UnLink</td><td>名前でモジュールをさがす / 円盤から読み込む / 返す（動的リンク）</td></tr>
 <tr><td>F$Fork　F$Wait　F$Chain　F$Exit</td><td>プロセスを作る / 終わりを待つ / 別のものに替わる / 終わる</td></tr>
@@ -289,18 +303,22 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </section>
 </div>
 </main>
-<script src="fonts.js?v=2"></script>
-<script src="fonts-kana.js?v=2"></script>
-<script src="cpu.js?v=2"></script>
-<script src="asm.js?v=2"></script>
-<script src="screen.js?v=2"></script>
-<script src="rom.js?v=2"></script>
-<script src="devices.js?v=2"></script>
-<script src="samples.js?v=2"></script>
-<script src="samples-os9.js?v=2"></script>
-<script src="rbf.js?v=2"></script>
-<script src="os9disk.js?v=2"></script>
-<script src="osdisk.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="fonts.js?v=3"></script>
+<script src="fonts-kana.js?v=3"></script>
+<script src="cpu.js?v=3"></script>
+<script src="asm.js?v=3"></script>
+<script src="screen.js?v=3"></script>
+<script src="rom.js?v=3"></script>
+<script src="devices.js?v=3"></script>
+<script src="samples.js?v=3"></script>
+<script src="samples-os9.js?v=3"></script>
+<script src="samples-c.js?v=3"></script>
+<script src="clib.js?v=3"></script>
+<script src="cc.js?v=3"></script>
+<script src="rbf.js?v=3"></script>
+<script src="os9disk.js?v=3"></script>
+<script src="osdisk.js?v=3"></script>
+<script src="osc.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

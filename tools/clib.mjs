@@ -1,0 +1,5 @@
+// C のライブラリを 1 つにまとめて clib.js を作る
+import fs from 'node:fs';const D=new URL('../clib/',import.meta.url),rd=f=>fs.readFileSync(new URL(f,D),'utf8');const h={};for(const p of rd('headers.txt').split(/^@/m).slice(1)){const i=p.indexOf('\n');h[p.slice(0,i).trim()]=p.slice(i+1)}
+fs.writeFileSync(new URL('../clib.js',D),'// C のヘッダーとライブラリ（tools/clib.mjs の生成物。直接は直さない）\n(typeof window!=="undefined"?window:globalThis).CLIB='+JSON.stringify({h,c:{'clib.c':rd('clib.c')},rt:rd('rt.asm')})+';\n');console.log('ヘッダー',Object.keys(h).length);
+// 実行時ライブラリだけを組み立てて、書き間違いを調べる
+import '../asm.js';import '../clib.js';import '../cc.js';{const w=/const WORK='([^']*)'/.exec(fs.readFileSync(new URL('../cc.js',D),'utf8'))[1].replace(/\\n/g,'\n');const r=Asm6809.assemble(` use os9defs\n mod eom,nm,$11,$81,nm,dsz\n${w}\ndsz equ .\nnm fcs /x/\n${rd('rt.asm')}\n emod\neom equ *\n`,{use:()=>fs.readFileSync(new URL('../os9/defs.asm',D),'utf8')});for(const e of r.errors)console.log(e.msg,'|',e.raw);console.log('実行時ライブラリ',r.mods[0]&&r.mods[0].length,'エラー',r.errors.length);if(r.errors.length)process.exitCode=1}

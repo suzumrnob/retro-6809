@@ -15,6 +15,7 @@ DKDRV    equ $FD10
 DKLSN    equ $FD11
 DKCMD    equ $FD14
 DKDAT    equ $FD15
+DKCHG    equ $FD16
 MMR      equ $FD80
 MMRT     equ $FD90
 SYSC     equ $FD93

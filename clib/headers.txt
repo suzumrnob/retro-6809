@@ -1,0 +1,81 @@
+@stdio.h
+#ifndef _STDIO
+#define _STDIO
+#define NULL 0
+#define EOF (-1)
+#define ERR (-1)
+#define BUFSIZ 256
+#define TRUE 1
+#define FALSE 0
+typedef struct _iobuf { char *_p; int _c; char *_b; int _f; int _d; int _u; } FILE;
+extern FILE _iob[];
+#define stdin (&_iob[0])
+#define stdout (&_iob[1])
+#define stderr (&_iob[2])
+#define getc fgetc
+#define putc fputc
+FILE *fopen(), *freopen(), *fdopen();
+long ftell();
+char *gets(), *fgets();
+#endif
+@math.h
+#define PI 3.14159265359
+double sqrt(), sin(), cos(), tan(), atan(), atan2(), asin(), acos(), log(), log10(), exp(), pow(), fabs(), floor(), ceil(), fmod(), atof(), ldexp();
+@ctype.h
+int isalpha(), isupper(), islower(), isdigit(), isxdigit(), isspace(), isalnum(), ispunct(), isprint(), iscntrl(), toupper(), tolower();
+@string.h
+char *strcpy(), *strncpy(), *strcat(), *strncat(), *index(), *rindex(), *strchr(), *strrchr(), *strstr(), *strhcpy(), *memcpy(), *memset();
+@strings.h
+#include <string.h>
+@stdlib.h
+char *malloc(), *calloc(), *realloc();
+double atof();
+long atol(), labs();
+int rand();
+@setjmp.h
+typedef int jmp_buf[3];
+@errno.h
+extern int errno;
+#define E_EOF 211
+#define E_FNA 214
+#define E_PNNF 216
+#define E_CEF 218
+#define E_MNF 221
+@signal.h
+#define SIGKILL 0
+#define SIGWAKE 1
+#define SIGQUIT 2
+#define SIGINT 3
+@modes.h
+#define S_IREAD 1
+#define S_IWRITE 2
+#define S_IEXEC 4
+#define S_IOREAD 8
+#define S_IOWRITE 16
+#define S_IOEXEC 32
+#define S_IFDIR 128
+@os9.h
+struct registers { char rg_cc, rg_a, rg_b, rg_dp; unsigned rg_x, rg_y, rg_u; };
+#define F_LINK 0
+#define F_LOAD 1
+#define F_UNLINK 2
+#define F_FORK 3
+#define F_MEM 7
+#define F_SLEEP 10
+#define F_ID 12
+#define F_TIME 21
+#define F_CRC 23
+#define F_GPRDSC 24
+#define I_GETSTT 141
+#define I_SETSTT 142
+@module.h
+struct modhdr { unsigned m_sync, m_size, m_name; char m_tylan, m_attrev, m_parity; unsigned m_exec, m_data; };
+#define MT_PROGRAM 1
+#define MT_SUBROUT 2
+#define MT_DATA 4
+#define ML_OBJECT 1
+char *modlink(), *modload();
+@time.h
+struct sgtbuf { char t_year, t_month, t_day, t_hour, t_minute, t_second; };
+@direct.h
+struct dirent { char dir_name[29]; char dir_addr[3]; };

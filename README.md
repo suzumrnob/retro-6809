@@ -7,8 +7,8 @@
 | 段階 | 状態 |
 |---|---|
 | 6809 の CPU、アセンブラ、モニター、画面 | 使えます |
-| OS-9 互換の OS（自作）と、OS-9 用のアセンブラ | 使えます |
-| C、BASIC09 互換の言語、Modula-2 | 予定 |
+| OS-9 互換の OS（自作）、OS-9 用のアセンブラ、C、エディター | 使えます |
+| BASIC09 互換の言語、Modula-2 | 予定 |
 | お手元の NitrOS-9 のイメージの起動 | 予定 |
 
 富士通の ROM、Microware の OS-9 や BASIC09 は入っていません。
@@ -20,7 +20,7 @@
 - モジュール: `F$Link` `F$Load` `F$UnLink`。実行中に名前でさがし、なければ円盤から読み込む
 - プロセス: 12 個まで。`F$Fork` `F$Wait` `F$Chain` `F$Send` `F$Icpt` `F$Sleep`。1/60 秒の割り込みで順番を替え、MMR でプロセスごとに 48KB の空間を持つ
 - 入出力: `/h0` `/d0` `/d1` `/term` `/p` `/nil` `/pipe`。階層ディレクトリ、行の編集、パイプ
-- シェルと 29 本の命令: `dir` `list` `copy` `procs` `mdir` `ident` など
+- シェルと 32 本の命令: `dir` `list` `copy` `procs` `mdir` `ident` `edit` `cc` `asm` など
 
 OS-9 と違う所:
 
@@ -33,6 +33,15 @@ OS-9 と違う所:
 ディスクとモジュールの形は、別に作られた道具 [ToolShed](https://github.com/n6il/toolshed) の `os9` で確かめました。この OS が書いた円盤は `os9 dcheck` で食い違いがなく、ToolShed が作った円盤もこの OS で読み書きできます。
 
 
+## C コンパイラー
+
+`cc.js` は一から書いた C コンパイラーです。Microware C ではありません。K&R の書き方と、ANSI の書き方の一部（プロトタイプ、`void`、`const` など）が使えます。OS-9 の中の `cc` からも、ページの「プログラム」からも同じものが動きます。コンパイラー本体は JavaScript で動き、できたモジュールは 6809 で動きます。
+
+- `int` 16 ビット、`long` 32 ビット、`float` 4 バイト、`double` 8 バイト（有効な桁は 9 桁ほど。Microware C と中身の並びは違います）
+- 使わない関数は入れません。`printf` を使うと 4KB 弱です
+- ない機能: ビットフィールド、構造体の値渡し
+- `os9/edit.c`（画面エディター）は、この C で書いてあります
+
 ## 構成
 
 ビルドの要らない JavaScript です。`index.html` を開くと動きます。
@@ -43,6 +52,8 @@ OS-9 と違う所:
 - `devices.js` 本体（512KB の RAM、MMR、キー、時計）とモニター装置
 - `rom/monitor.asm` ROM。`node tools/build.mjs` で `rom.js` を作る
 - `os9/kernel.asm` `os9/io.asm` OS の本体、`os9/cmds.asm` シェルと命令。`node tools/os9.mjs` で `os9disk.js` を作る
+- `cc.js` C コンパイラー、`clib/` ライブラリとヘッダー。`node tools/clib.mjs` で `clib.js` を作る
+- `osc.js` OS の中の `cc` `asm` と、ページ側のコンパイラーをつなぐ装置
 - `rbf.js` `osdisk.js` ページ側のディスクの読み書きと、最初の円盤作り
 - `app.js` 画面と実行の制御
 
@@ -53,7 +64,11 @@ OS-9 と違う所:
     node test/asm.test.mjs
     node test/monitor.test.mjs
     node test/os9.test.mjs
+    node test/crt.test.mjs
+    node test/c.test.mjs
     node test/cpu.test.mjs <結果.json>
+
+C は、でたらめに作った式と代入のプログラム（1 本に 75 文、60 本）を gcc でも動かし、`int` を 16 ビットにそろえて結果が同じになることを確かめました。言語の機能と小数のテストも gcc の結果と比べています。
 
 CPU は、別の 6809 エミュレータ（PyPI の [MC6809](https://pypi.org/project/MC6809/)）で、でたらめな命令 約 12 万件を動かした結果と比べました（`tools/cpuref.py` で結果を作ります）。違いが残ったのは DAA の V、SEX、PSHU・PULU の S の 4 命令です。どれも MC6809 のデータシートの説明に合わせてあります。サイクル数は比べた相手と合わない所があり、データシートの表に合わせました。実機では確かめていません。
 

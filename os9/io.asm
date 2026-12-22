@@ -718,6 +718,10 @@ FLUSH1   clr ,x+
          puls b,x,pc
 * <SDRV <SLSN のセクタ → X=置き場
 RDSEC    pshs y
+         lda DKCHG            ページ側が円盤を書き換えたら、覚えている分を捨てる
+         beq RDSEC0
+         lbsr FLUSH
+RDSEC0   equ *
          ldy #BTAG
          ldx #SBUF
          ldb #NBUF
