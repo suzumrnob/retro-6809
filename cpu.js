@@ -8,7 +8,7 @@ const CY=[
 2,2,2,4,2,2,2,2,2,2,2,2,3,2,3,2,4,4,4,6,4,4,4,4,4,4,4,4,5,5,5,5,4,4,4,6,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,7,5,5,5,5,5,5,5,5,6,6,6,6];
 const C=1,V=2,Z=4,N=8,I=16,H=32,F=64,E=128;
 class CPU6809{
-constructor(bus){this.bus=bus;this.a=this.b=this.dp=0;this.cc=I|F;this.x=this.y=this.u=this.s=this.pc=0;this.irq=this.firq=false;this.nmiReq=false;this.nmiArm=false;this.wait=0;this.cycles=0;this.bad=0}
+constructor(bus){this.bus=bus;this.a=this.b=this.dp=0;this.cc=I|F;this.x=this.y=this.u=this.s=this.pc=0;this.irq=this.firq=false;this.nmiReq=false;this.nmiArm=false;this.wait=0;this.cycles=0;this.bad=0;this.halt=0}
 get d(){return this.a<<8|this.b}set d(v){this.a=v>>8&255;this.b=v&255}
 rd(a){return this.bus.rd(a&0xffff)}wr(a,v){this.bus.wr(a&0xffff,v&255)}
 rd16(a){return this.rd(a)<<8|this.rd(a+1)}wr16(a,v){this.wr(a,v>>8);this.wr(a+1,v)}
@@ -54,6 +54,7 @@ reg(k){switch(k){case 0:return this.d;case 1:return this.x;case 2:return this.y;
 setReg(k,v){switch(k){case 0:this.d=v;break;case 1:this.x=v;break;case 2:this.y=v;break;case 3:this.u=v;break;case 4:this.s=v;this.nmiArm=true;break;case 5:this.pc=v;break;case 8:this.a=v&255;break;case 9:this.b=v&255;break;case 10:this.cc=v&255;break;case 11:this.dp=v&255}}
 // ----- 1 命令 -----
 step(){
+if(this.halt){if(this.halt===1){this.cycles+=4;return}this.halt=1}
 if(this.nmiReq){this.nmiReq=false;this.int(0xfffc,I|F,true);return}
 if(this.firq&&!(this.cc&F)){this.int(0xfff6,I|F,false);return}
 if(this.irq&&!(this.cc&I)){this.int(0xfff8,I,true);return}

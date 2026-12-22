@@ -63,7 +63,7 @@ select,input[type=text],input:not([type]){background:var(--pan2);border:1px soli
 <div class="con">
 <section>
 <div class="bar" style="margin-bottom:10px">
-<select id="boot" aria-label="起動するもの"><option value="os9">OS-9 互換の OS</option><option value="mon">モニター（ROM）</option></select>
+<select id="boot" aria-label="起動するもの"><option value="os9">OS-9 互換の OS</option><option value="nos9">NitrOS-9（お手元のイメージ）</option><option value="mon">モニター（ROM）</option></select>
 <span id="led-run" title="実行中ランプ"></span>
 <button id="run" class="pri">▶ 実行 (F5)</button>
 <button id="stop">■ 停止</button>
@@ -132,7 +132,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </div>
 <div class="pane" id="p-disk" hidden>
 <div class="bar">
-<select id="drv" aria-label="ディスク"><option value="2">/h0 ハードディスク</option><option value="0">/d0 フロッピー</option><option value="1">/d1 フロッピー</option></select>
+<select id="drv" aria-label="ディスク"><option value="2">/h0 ハードディスク</option><option value="0">/d0 フロッピー</option><option value="1">/d1 フロッピー</option><option value="3">NitrOS-9 ドライブ 0（起動用）</option><option value="4">NitrOS-9 ドライブ 1</option><option value="5">NitrOS-9 ドライブ 2</option></select>
 <button id="dup">上へ</button><span id="dpath" class="mono"></span>
 </div>
 <div class="twrap"><table class="ftab"><thead><tr><th>名前</th><th class="num">大きさ</th><th>属性</th><th>日付</th><th></th></tr></thead><tbody id="dlist"></tbody></table></div>
@@ -184,6 +184,22 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </table>
 <p>型は BYTE INTEGER REAL BOOLEAN STRING[n] と、TYPE で作るレコード。配列は 3 次元まで。文は IF～THEN～ELSE～ENDIF、FOR～NEXT、WHILE～ENDWHILE、REPEAT～UNTIL、LOOP～EXITIF～ENDLOOP、GOSUB、ON、ON ERROR GOTO、RUN、DATA・READ、PRINT USING、OPEN・CREATE・GET・PUT・SEEK など。1 行に続けるときは「\」で区切ります。RUN の相手が作業場所になければ、OS-9 のモジュールとして探し（動的リンク）、BASIC09 と同じ形で番地と大きさを渡します。部品として <code>inkey</code>（打たれた 1 文字）と <code>syscall</code> が入っています。</p>
 <p>手続きは全部まとめて機械語になるので、とても大きなプログラム（およそ 40KB を超えるもの）は動きません。</p>
+<h3>NitrOS-9 を起動する</h3>
+<p>NitrOS-9 は、有志が OS-9 を引き継いで作り続けている OS です。このページには本体を入れていません。お手元のイメージを読み込むと、タンディ CoCo 3 の回路に切り替えて、そのまま起動します。イメージは外へ送られず、このブラウザの中だけに置かれます。</p>
+<ol>
+<li>NitrOS-9 の公式の配布ページ（nitros9.sourceforge.io）などから、<b>CoCo 3・レベル 2・6809 用</b>の起動ディスク（.dsk）を手に入れます。zip は開いて、中の .dsk を取り出します。<b>6309 用は動きません</b>。</li>
+<li>「ディスク」で「NitrOS-9 ドライブ 0（起動用）」を選び、「イメージを入れる」を押します。自動で起動します。</li>
+<li>時刻を聞かれたら「2026/12/23 08:15:00」のように打つか、Enter だけを押します。</li>
+</ol>
+<table>
+<tr><td>使えるイメージ</td><td>フロッピー用（40 または 80 トラック、WD1773）と、DriveWire 用（Becker 口）。DriveWire 用は時計も自動で合います</td></tr>
+<tr><td>Tab　Shift+Tab</td><td>CLEAR キー。窓を切り替えます</td></tr>
+<tr><td>End　Esc</td><td>BREAK　CTRL+BREAK（入力の終わり）</td></tr>
+<tr><td>F1　F2　Delete</td><td>F1　F2　1 行消す（SHIFT+←）</td></tr>
+<tr><td>マウス</td><td>右のジョイスティックとして働きます</td></tr>
+</table>
+<p>2 つ目の窓を開く例: <code>iniz w1</code>、<code>display 1b 20 2 0 0 50 18 7 1 1 &gt;/w1</code>、<code>shell i=/w1&amp;</code> と打ち、Tab を押すと、もう 1 つのシェルに移ります。</p>
+<p>書き込んだ内容はこのブラウザに保存されます。大事なものは「イメージを保存」で残してください。「空のディスクを入れる」で、ドライブ 1・2 に 360KB のディスクを用意できます。ハードディスク（IDE・SCSI）、CoCoSDC、シリアル、DriveWire の通信には対応していません。上で選べる C や BASIC09 は「OS-9 互換の OS」用で、NitrOS-9 のドライブには入りません。</p>
 <h3>Modula-2</h3>
 <p>MODULE ごとに、別々の OS-9 モジュールになります。<code>IMPORT</code> の相手は、実行を始めるときに名前で探し（F$Link）、メモリになければ /h0/CMDS から読み込んで（F$Load）つなぎます。だから、IMPLEMENTATION MODULE だけを直してコンパイルすれば、使う側はそのままで新しくなります。DEFINITION を変えたときは版が合わないので、「version conflict」と出て止まります。使う側もコンパイルし直してください。</p>
 <table>
@@ -327,26 +343,27 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </section>
 </div>
 </main>
-<script src="fonts.js?v=6"></script>
-<script src="fonts-kana.js?v=6"></script>
-<script src="cpu.js?v=6"></script>
-<script src="asm.js?v=6"></script>
-<script src="screen.js?v=6"></script>
-<script src="rom.js?v=6"></script>
-<script src="devices.js?v=6"></script>
-<script src="samples.js?v=6"></script>
-<script src="samples-os9.js?v=6"></script>
-<script src="samples-c.js?v=6"></script>
-<script src="clib.js?v=6"></script>
-<script src="cc.js?v=6"></script>
-<script src="rbf.js?v=6"></script>
-<script src="os9disk.js?v=6"></script>
-<script src="osdisk.js?v=6"></script>
-<script src="b09.js?v=6"></script>
-<script src="samples-b09.js?v=6"></script>
-<script src="m2.js?v=6"></script>
-<script src="samples-m2.js?v=6"></script>
-<script src="osc.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="fonts.js?v=7"></script>
+<script src="fonts-kana.js?v=7"></script>
+<script src="cpu.js?v=7"></script>
+<script src="asm.js?v=7"></script>
+<script src="screen.js?v=7"></script>
+<script src="rom.js?v=7"></script>
+<script src="coco3.js?v=7"></script>
+<script src="devices.js?v=7"></script>
+<script src="samples.js?v=7"></script>
+<script src="samples-os9.js?v=7"></script>
+<script src="samples-c.js?v=7"></script>
+<script src="clib.js?v=7"></script>
+<script src="cc.js?v=7"></script>
+<script src="rbf.js?v=7"></script>
+<script src="os9disk.js?v=7"></script>
+<script src="osdisk.js?v=7"></script>
+<script src="b09.js?v=7"></script>
+<script src="samples-b09.js?v=7"></script>
+<script src="m2.js?v=7"></script>
+<script src="samples-m2.js?v=7"></script>
+<script src="osc.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

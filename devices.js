@@ -35,21 +35,23 @@ case'?':return'D 1000 10FF    DUMP               R / R X 1234   REGISTERS\r1000:
 // ===== 本体 =====
 // 512KB の RAM を 4KB ずつ 16 個の窓で見る（FM-11 と同じ考えの MMR）。FD00～FDFF は入出力、F000～ は ROM（切り離せる）
 class Machine{
-constructor(){this.clock=2e6;this.ram=new Uint8Array(0x80000);this.rom=Uint8Array.from(atob(ROM6809.rom),c=>c.charCodeAt(0));this.t=new Terminal();this.mon=new MonDevice(this);this.mon.monRet=ROM6809.MONRET;this.fifo=[];this.lpt='';this.idle=0;this.mmr=new Uint8Array(128);this.ev=[];this.disks=[null,null,null];this.reset()}
-reset(boot){this.boot=boot;this.t.reset();this.fifo=[];this.brk=false;this.sys=0;this.tb=null;this.toolOut='';this.dkChg=false;this.dk={d:0,l:0,s:0,p:0,w:null,b:null};this.crc=0xffffff;this.task=0;for(let i=0;i<128;i++)this.mmr[i]=0x30+(i&15);this.irqM=0;this.tick=0;this.mon.o=this.mon.l='';this.mon.act=0;this.mon.u=null;this.mon.armed=false;if(this.cpu){this.cpu.reset();this.next=this.cpu.cycles+33333}if(boot==='os9')this.bootOS9()}
+constructor(){this.ram=new Uint8Array(0x80000);this.rom=Uint8Array.from(atob(ROM6809.rom),c=>c.charCodeAt(0));this.t=new Terminal();this.mon=new MonDevice(this);this.mon.monRet=ROM6809.MONRET;this.fifo=[];this.lpt='';this.idle=0;this.mmr=new Uint8Array(128);this.ev=[];this.disks=[null,null,null,null,null,null];this.co=null;this.reset()}
+reset(boot){this.boot=boot;if(this.cpu)this.cpu.bus=this;if(this.cpu)this.cpu.halt=0;this.co=null;this.t.reset();this.fifo=[];this.brk=false;this.sys=0;this.tb=null;this.toolOut='';this.dkChg=false;this.dk={d:0,l:0,s:0,p:0,w:null,b:null};this.crc=0xffffff;this.task=0;for(let i=0;i<128;i++)this.mmr[i]=0x30+(i&15);this.irqM=0;this.tick=0;this.mon.o=this.mon.l='';this.mon.act=0;this.mon.u=null;this.mon.armed=false;if(this.cpu){this.cpu.reset();this.next=this.cpu.cycles+33333}if(boot==='os9')this.bootOS9();if(boot==='nos9')this.bootNos()}
+// NitrOS-9: 別の回路 (coco3.js) に切り替えて、ドライブ 0 のイメージから起動する
+bootNos(){this.co=this.coco||(this.coco=new Coco3(this));this.cpu.irq=this.cpu.firq=false;this.cpu.bus=this.co;this.co.reset();this.cpu.wait=0;this.co.bootDisk()}
 // 起動用ディスク (/h0) の LSN0 が指す OS9Boot を、最後の 16KB に読み込んで飛ぶ
 bootOS9(){const d=this.disks[2];let m='';if(!d)m='NO BOOT DISK';else{const b=d.data,at=(b[21]<<16|b[22]<<8|b[23])*256,n=b[24]<<8|b[25];if(!n||n>0x4000)m='OS9Boot NOT FOUND ON /h0';else{this.ram.fill(0);this.ram.set(b.subarray(at,at+n),0x3c000);this.cpu.pc=0xc000}}for(const c of m)this.t.put(c.charCodeAt(0))}
 phys(a){return(this.sys&0x80?this.mmr[this.task*16+(a>>12)]&127:0x30+(a>>12))<<12|a&0xfff}
 rd(a){if((a&0xff00)===0xfd00)return this.in(a&255);if(a>=0xf000&&!(this.sys&1))return this.rom[a&0xfff];return this.ram[this.phys(a)]}
 wr(a,v){if((a&0xff00)===0xfd00)this.out(a&255,v);else if(a<0xf000||this.sys&1)this.ram[this.phys(a)]=v}
-rdm(a){if((a&0xff00)===0xfd00)return 255;if(a>=0xf000&&!(this.sys&1))return this.rom[a&0xfff];return this.ram[this.phys(a)]}
-wrm(a,v){if((a&0xff00)!==0xfd00&&(a<0xf000||this.sys&1))this.ram[this.phys(a)]=v}
-key(c){if(c===3||c===27)this.brk=true;if(this.fifo.length<20000)this.fifo.push(c);this.irqs()}
-paste(t){for(const c of jisEnc(t.replace(/\r\n?|\n/g,'\r')))if(c.charCodeAt(0)<256)this.fifo.push(c.charCodeAt(0));this.irqs()}
-get queued(){return this.fifo.length>0}
-ready(){if(this.boot==='os9')return !this.queued&&/OS9:$/.test(this.text().trimEnd());return this.idle>200&&!this.queued}
+rdm(a){if(this.co)return this.co.rdm(a);if((a&0xff00)===0xfd00)return 255;if(a>=0xf000&&!(this.sys&1))return this.rom[a&0xfff];return this.ram[this.phys(a)]}
+wrm(a,v){if(this.co){this.co.wrm(a,v);return}if((a&0xff00)!==0xfd00&&(a<0xf000||this.sys&1))this.ram[this.phys(a)]=v}
+key(c){if(this.co){this.co.key(c);return}if(c===3||c===27)this.brk=true;if(this.fifo.length<20000)this.fifo.push(c);this.irqs()}
+paste(t){if(this.co){for(const c of t.replace(/\r\n?|\n/g,'\r'))this.co.key(c.charCodeAt(0));return}for(const c of jisEnc(t.replace(/\r\n?|\n/g,'\r')))if(c.charCodeAt(0)<256)this.fifo.push(c.charCodeAt(0));this.irqs()}
+get queued(){if(this.co)return this.co.keys.length>0;return this.fifo.length>0}
+ready(){if(this.co)return!this.queued;if(this.boot==='os9')return !this.queued&&/OS9:$/.test(this.text().trimEnd());return this.idle>200&&!this.queued}
 irqs(){if(this.cpu)this.cpu.irq=!!(this.tick&&this.irqM&1||this.fifo.length&&this.irqM&2)}
-event(){this.next+=33333;this.tick=0x80;this.irqs()}
+event(){if(this.co){this.co.event();return}this.next+=33333;this.tick=0x80;this.irqs()}
 in(p){switch(p){case 0:if(this.fifo.length){this.idle=0;const c=this.fifo.shift();this.irqs();return c}this.idle++;return 0;
 case 1:{const b=this.brk?1:0;this.brk=false;return(this.fifo.length?128:0)|(this.t.x===0?64:0)|b}
 case 3:{const v=this.tick;this.tick=0;this.irqs();return v}case 4:return(this.tick?1:0)|(this.fifo.length?2:0);
@@ -64,8 +66,10 @@ dkOut(v){const k=this.dk;if(!k.w)return;k.w[k.p++]=v;if(k.p===256){const d=this.
 toolIn(v){const b=this.tb=this.tb||[];if(b.length<9||v!==13){if(b.length<400)b.push(v);return}this.tb=null;const r=typeof OSTOOL==='undefined'?{st:208,out:''}:OSTOOL.run(this,String.fromCharCode(b[0]),b.slice(1,9),String.fromCharCode(...b.slice(9)));this.toolOut=r.out;this.toolSt=r.st;this.dkChg=true}
 // ページ側からディスクを書き換える前に、OS の本体の途中でない所まで進める
 settle(){if(this.boot!=='os9')return;for(let i=0;i<2e6&&this.cpu.pc>=0xc000&&this.cpu.wait!==2;i++){this.cpu.step();if(this.cpu.cycles>=this.next)this.event()}this.dkChg=true}
-draw(px){this.t.draw(px,this.t.cur&&performance.now()%800<480?this.t.y*80+Math.min(79,this.t.x):-1)}
-text(){return this.t.text()}
-audio(rate){const t1=this.cpu.cycles,t0=this.sndT||t1;this.sndT=t1;const n=Math.max(0,Math.min(rate/5|0,Math.round((t1-t0)/this.clock*rate))),b=new Float32Array(n);if(this.t.bell){this.t.bell=false;this.bl=rate*.12|0}for(let i=0;i<n&&this.bl>0;i++,this.bl--){this.bp=((this.bp||0)+1000/rate)%1;b[i]=(this.bp<.5?1:-1)*.07*Math.min(1,this.bl/300)}return b}}
+get clock(){return this.co?1789773:2e6}
+get size(){return this.co?225:200}
+draw(px){if(this.co){this.co.draw(px);return}this.t.draw(px,this.t.cur&&performance.now()%800<480?this.t.y*80+Math.min(79,this.t.x):-1)}
+text(){return(this.co||this.t).text()}
+audio(rate){if(this.co)return this.co.audio(rate);const t1=this.cpu.cycles,t0=this.sndT||t1;this.sndT=t1;const n=Math.max(0,Math.min(rate/5|0,Math.round((t1-t0)/this.clock*rate))),b=new Float32Array(n);if(this.t.bell){this.t.bell=false;this.bl=rate*.12|0}for(let i=0;i<n&&this.bl>0;i++,this.bl--){this.bp=((this.bp||0)+1000/rate)%1;b[i]=(this.bp<.5?1:-1)*.07*Math.min(1,this.bl/300)}return b}}
 G.MonDevice=MonDevice;G.Machine=Machine;
 })(typeof window!=='undefined'?window:globalThis);
