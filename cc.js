@@ -1,7 +1,7 @@
 // C コンパイラー（K&R ＋ ANSI の一部）。6809 のアセンブリを作り、Asm6809 で OS-9 のモジュールにする
 // Y=データの始まり、U=フレーム、DP=データの始まりのページ。値は D、long は X:D、double は FAC
 (function(G){
-const T={void:{k:'void',z:1},char:{k:'char',z:1},uchar:{k:'char',u:1,z:1},int:{k:'int',z:2},uint:{k:'int',u:1,z:2},long:{k:'long',z:4},ulong:{k:'long',u:1,z:4},float:{k:'float',z:4},double:{k:'double',z:8}};
+const T={void:{k:'void',z:1},char:{k:'char',z:1},uchar:{k:'char',u:1,z:1},int:{k:'int',z:2},uint:{k:'int',u:1,z:2},long:{k:'long',z:4},ulong:{k:'long',u:1,z:4},float:{k:'float',z:4},double:{k:'double',z:8},real:{k:'double',z:5}};
 const ptr=t=>({k:'ptr',to:t,z:2,u:1}),arr=(t,n)=>({k:'arr',to:t,n,z:n*t.z}),fn=(r,ps)=>({k:'func',ret:r,ps,z:0});
 const isI=t=>t.k==='int'||t.k==='char',isF=t=>t.k==='double'||t.k==='float',isL=t=>t.k==='long',isP=t=>t.k==='ptr',num=t=>isI(t)||isF(t)||isL(t);
 class CErr extends Error{}
@@ -30,7 +30,7 @@ else if(d==='undef')mac.delete(a);else if(d==='include'){const q=/^["<]([^">]+)[
 else if(d==='asm'){const b=[];while(++i<L.length&&!/^\s*#\s*endasm/.test(L[i]))b.push(L[i]);if(i>=L.length)E('#endasm がありません',line,file);out.push({t:'asm',v:b,line,file})}
 else if(d==='error')E('#error '+a,line,file);else if(d===''||d==='pragma'||d==='line');else E('知らない命令です: #'+d,line,file)}if(st.length)E('#endif がありません',L.length,file);flush()};file1(src,file,0);out.push({t:'eof',v:'',line:src.split('\n').length,file});return out}
 // ===== コンパイラー =====
-const KW=new Set('auto break case char continue default do double else enum extern float for goto if int long register return short signed sizeof static struct switch typedef union unsigned void volatile const while direct'.split(' '));
+const KW=new Set('auto break case char continue default do double else enum extern float for goto if int long register return short signed sizeof static struct switch typedef union unsigned void volatile const while direct _real'.split(' '));
 class Compiler{
 constructor(opt){this.opt=opt||{};this.G=new Map();this.fns=[];this.lab=0;this.strs=new Map();this.used=new Set();this.warn=[];this.uf=false}
 E(m,t){const e=new CErr(m);t=t||this.k;e.line=t.line;e.file=t.file;throw e}
@@ -43,9 +43,9 @@ ac(v){if(this.is(v)){this.nx();return true}return false}ack(v){if(this.isk(v)){t
 ex(v){if(!this.ac(v))this.E(`「${v}」が要ります（${this.k.t==='eof'?'ファイルの終わり':this.k.raw||this.k.v} の前）`)}
 id(){if(this.k.t!=='id'||KW.has(this.k.v))this.E('名前が要ります（'+(this.k.raw||'終わり')+' の所）');return this.nx().v}
 find(n){for(let i=this.sc.length-1;i>=0;i--){if(i===0&&this.stat.has(n))return this.stat.get(n);const s=this.sc[i].get(n);if(s&&!(i===0&&s.st))return s}return null}
-isType(){if(this.k.t!=='id')return false;const v=this.k.v;if(KW.has(v))return/^(auto|char|double|enum|extern|float|int|long|register|short|signed|static|struct|typedef|union|unsigned|void|volatile|const|direct)$/.test(v);const s=this.find(v);return!!s&&s.c==='typedef'}
+isType(){if(this.k.t!=='id')return false;const v=this.k.v;if(KW.has(v))return/^(auto|char|double|enum|extern|float|int|long|register|short|signed|static|struct|typedef|union|unsigned|void|volatile|const|direct|_real)$/.test(v);const s=this.find(v);return!!s&&s.c==='typedef'}
 // 型
-spec(){let c=null,t=null,u=false,sg=false,L=0,S=0,any=false;for(;;){if(this.k.t!=='id')break;const v=this.k.v;if(/^(auto|register|static|extern|typedef|direct)$/.test(v)){if(v!=='direct'&&!(c==='static'&&v==='register'))c=v==='register'?'auto':v;any=true;this.nx();continue}if(v==='const'||v==='volatile'){any=true;this.nx();continue}if(v==='unsigned'){u=true;any=true;this.nx();continue}if(v==='signed'){sg=true;any=true;this.nx();continue}if(v==='long'){L++;any=true;this.nx();continue}if(v==='short'){S++;any=true;this.nx();continue}if(/^(char|int|float|double|void)$/.test(v)){if(t)this.E('型が 2 つあります');t=T[v];any=true;this.nx();continue}if(v==='struct'||v==='union'){t=this.struct();any=true;continue}if(v==='enum'){t=this.enum();any=true;continue}if(!t&&!u&&!L&&!S&&!sg){const s=!KW.has(v)&&this.find(v);if(s&&s.c==='typedef'){t=s.t;any=true;this.nx();continue}}break}
+spec(){let c=null,t=null,u=false,sg=false,L=0,S=0,any=false;for(;;){if(this.k.t!=='id')break;const v=this.k.v;if(/^(auto|register|static|extern|typedef|direct)$/.test(v)){if(v!=='direct'&&!(c==='static'&&v==='register'))c=v==='register'?'auto':v;any=true;this.nx();continue}if(v==='const'||v==='volatile'){any=true;this.nx();continue}if(v==='unsigned'){u=true;any=true;this.nx();continue}if(v==='signed'){sg=true;any=true;this.nx();continue}if(v==='long'){L++;any=true;this.nx();continue}if(v==='short'){S++;any=true;this.nx();continue}if(/^(char|int|float|double|void|_real)$/.test(v)){if(t)this.E('型が 2 つあります');t=v==='_real'?T.real:T[v];any=true;this.nx();continue}if(v==='struct'||v==='union'){t=this.struct();any=true;continue}if(v==='enum'){t=this.enum();any=true;continue}if(!t&&!u&&!L&&!S&&!sg){const s=!KW.has(v)&&this.find(v);if(s&&s.c==='typedef'){t=s.t;any=true;this.nx();continue}}break}
 if(L)t=t&&isF(t)?T.double:u?T.ulong:T.long;else if(u)t=t===T.char?T.uchar:T.uint;else if(!t)t=T.int;return{c,t,any}}
 tag(n){for(let i=this.tags.length-1;i>=0;i--){const x=this.tags[i].get(n);if(x)return x}return null}
 struct(){const un=this.nx().v==='union';let n=null;if(this.k.t==='id')n=this.id();let t;if(this.is('{')){t=n&&this.tags[this.tags.length-1].get(n);if(!t||t.m){t={k:'struct',z:0,m:null,n};if(n)this.tags[this.tags.length-1].set(n,t)}this.nx();const m=new Map();let off=0,mx=0;while(!this.ac('}')){const s=this.spec();if(!s.any)this.E('型が要ります');if(this.ac(';'))continue;do{const d=this.decl(s.t);if(!d.n)this.E('名前が要ります');if(this.is(':'))this.E('ビットフィールドは使えません');if(d.t.k==='func')this.E('構造体に関数は入れられません');if(!d.t.z||d.t.k==='struct'&&!d.t.m)this.E('大きさの決まらない要素です: '+d.n);if(m.has(d.n))this.E('同じ名前の要素があります: '+d.n);m.set(d.n,{o:un?0:off,t:d.t});if(un)mx=Math.max(mx,d.t.z);else off+=d.t.z}while(this.ac(','));this.ex(';')}t.m=m;t.z=un?mx:off;return t}
@@ -115,7 +115,7 @@ ternary(){const c=this.bin(0);if(!this.ac('?'))return c;let a=this.rv(this.expr(
 bin(l){const O=[['||'],['&&'],['|'],['^'],['&'],['==','!='],['<','>','<=','>='],['<<','>>'],['+','-'],['*','/','%']];if(l===O.length)return this.unary();let a=this.bin(l+1);while(this.k.t==='p'&&O[l].includes(this.k.v)){const k=this.nx(),b=this.bin(l+1);a=this.mkbin(k.v,a,b,k)}return a}
 scalar(e){const t=this.rv(e).t;if(t.k==='struct'||t===T.void)this.E('値が要ります')}
 rv(e){if(e.t.k==='arr')return{o:'addr',a:e,t:ptr(e.t.to)};if(e.t.k==='func')return{o:'addr',a:e,t:ptr(e.t)};return e}
-prom(t){return t.k==='char'?T.int:t.k==='float'?T.double:t}
+prom(t){return t.k==='char'?T.int:isF(t)?T.double:t}
 usual(a,b){if(isF(a)||isF(b))return T.double;a=this.prom(a);b=this.prom(b);if(isL(a)||isL(b))return a===T.ulong||b===T.ulong?T.ulong:T.long;return a.u||b.u?T.uint:T.int}
 psz(t){const z=t.to.z;if(t.to.k==='struct'&&!t.to.m||t.to.k==='func')this.E('大きさのわからない型の計算です');return z}
 mul(e,n){return n===1?e:this.fold({o:'bin',op:'*',a:e,b:{o:'num',v:n,t:T.int},t:e.t})}
@@ -164,11 +164,11 @@ opn(e){if(e.o==='num')return'#'+e.v;while(e.o==='cast'&&e.t.z===2&&e.a.t.z===2)e
 opl(m,k){return m[0]==='#'?null:m}
 // 値だけの作用 (結果は使わない)
 eff(e){switch(e.o){case'comma':this.eff(e.a);this.eff(e.b);return;case'num':case'fnum':case'var':return;case'cast':return this.eff(e.a);case'asg':this.asgn(e,false);return;case'opasg':this.opas(e,false);return;case'inc':this.incr(e,false);return;case'scopy':this.copy(e.a,e.b,e.t.z);return;case'cond':{const a=this.L(),b=this.L();this.cond(e.c,a,false);this.eff(e.a);this.jmp(b);this.lb(a);this.eff(e.b);this.lb(b);return}case'log':{const a=this.L();this.cond(e.a,a,e.op==='||');this.eff(e.b);this.lb(a);return}case'call':this.callg(e);return;default:if(e.t.k==='struct')return;this.gen(this.rv(e))}}
-load(e){const t=e.t,m=this.lv(e);if(t.k==='char'){this.o('ldb',m(0));this.o(t.u?'clra':'sex')}else if(isL(t)){const q=m(2);this.o('ldd',q);this.o('ldx',m(0))}else if(isF(t)){const q=m(0);if(q!==',x')this.o(q[0]==='>'?'ldx':'leax',q[0]==='>'?'#'+q.slice(1):q.replace('\u0001','\u0004'));this.rt(t.z===4?'z_fld4':'z_fld8')}else this.o('ldd',m(0))}
-store(t,m){if(t.k==='char')this.o('stb',m(0));else if(isL(t)){this.o('std',m(2));this.o('stx',m(0))}else if(isF(t)){const q=m(0);if(q!==',x')this.o(q[0]==='>'?'ldx':'leax',q[0]==='>'?'#'+q.slice(1):q.replace('\u0001','\u0004'));this.rt(t.z===4?'z_fst4':'z_fst8')}else this.o('std',m(0))}
+load(e){const t=e.t,m=this.lv(e);if(t.k==='char'){this.o('ldb',m(0));this.o(t.u?'clra':'sex')}else if(isL(t)){const q=m(2);this.o('ldd',q);this.o('ldx',m(0))}else if(isF(t)){const q=m(0);if(q!==',x')this.o(q[0]==='>'?'ldx':'leax',q[0]==='>'?'#'+q.slice(1):q.replace('\u0001','\u0004'));this.rt('z_fld'+t.z)}else this.o('ldd',m(0))}
+store(t,m){if(t.k==='char')this.o('stb',m(0));else if(isL(t)){this.o('std',m(2));this.o('stx',m(0))}else if(isF(t)){const q=m(0);if(q!==',x')this.o(q[0]==='>'?'ldx':'leax',q[0]==='>'?'#'+q.slice(1):q.replace('\u0001','\u0004'));this.rt('z_fst'+t.z)}else this.o('std',m(0))}
 // X の番地をスタックに
 pushlv(e){const m=this.lv(e)(0);if(m!==',x')this.o('leax',m.replace('\u0001','\u0004'));this.o('pshs','x')}
-popst(t,val){if(t.k==='char')this.o('stb','[,s++]');else if(isL(t))this.rt('z_lsto');else if(isF(t)){this.o('puls','x');this.rt(t.z===4?'z_fst4':'z_fst8')}else this.o('std','[,s++]')}
+popst(t,val){if(t.k==='char')this.o('stb','[,s++]');else if(isL(t))this.rt('z_lsto');else if(isF(t)){this.o('puls','x');this.rt('z_fst'+t.z)}else this.o('std','[,s++]')}
 asgn(e,val){const{a,b,t}=e,d=this.dir(a);if(d!==null){if(!val&&b.o==='num'&&b.v===0&&t.k==='char'){this.o('clr',d);return}if(t.k==='char'&&!val)this.genb(b);else this.gen(b);this.store(t,k=>this.dir(a,k));return}if(t.z<=2&&this.nox(b)){const m=this.lv(a);if(t.k==='char'&&!val){if(b.o==='num'&&b.v===0){this.o('clr',m(0));return}this.genb(b)}else this.gen(b);this.store(t,m);return}
 let q=a;while(q.o==='off')q=q.a;const ok=q.o==='deref'&&(this.smp(q.a)||q.a.o==='bin'&&q.a.b.o==='num'&&(q.a.op==='+'||q.a.op==='-')&&this.smp(q.a.a));if(isF(t)&&ok){this.gen(b);this.store(t,this.lv(a));return}
 if(t.z<=2&&ok){if(t.k==='char'&&!val)this.genb(b);else this.gen(b);this.store(t,this.lv(a));return}
@@ -182,9 +182,9 @@ if(this.dir(a)!==null){const v=this.conv({o:'bin',op,a:this.conv(a,ct),b,t:ct},t
 // 番地を 1 度だけ計算する: 一時的な場所に番地を置く
 const s0=this.f.sz,tmp={c:'l',o:this.alloc(2),t:ptr(t)};this.lea(a);this.o('stx',tmp.o+',u');const p={o:'deref',a:{o:'var',s:tmp,t:ptr(t)},t};this.gen(this.conv({o:'bin',op,a:this.conv(p,ct),b,t:ct},t));if(isF(t)||t.z<=2)this.store(t,(this.o('ldx',tmp.o+',u'),k=>(k||'')+',x'));else{this.o('pshs','d,x');this.o('ldx',tmp.o+',u');this.o('puls','d');this.o('std','2,x');this.o('ldd',',s');this.o('std',',x');this.o('ldd','2,x');this.o('puls','x')}this.f.sz=s0}
 copy(a,b,z){if(z<=4&&this.dir(a)!==null&&this.dir(b)!==null){for(let i=0;i<z;i+=2){const w=z-i===1?'b':'d';this.o('ld'+w,this.dir(b,i));this.o('st'+w,this.dir(a,i))}return}this.pushlv(a);this.lea(b);this.o('ldd','#'+z);this.rt('z_movs')}
-callg(e){let n=0;for(let i=e.a.length-1;i>=0;i--){const x=e.a[i];if(isF(x.t)){this.gen(x);this.rt('z_fpar');n+=8}else if(isL(x.t)){this.gen(x);this.o('pshs','d');this.o('pshs','x');n+=4}else{if(this.smp(x)&&x.o==='addr'){this.gx(x);this.o('pshs','x')}else{this.gen(x);this.o('pshs','d')}n+=2}}
+callg(e){if(this.opt.basic&&!this.lib&&e.f.o==='var'){const nm=e.f.s.n;if(nm==='_ix'&&e.a[1].o==='num'){this.gen(e.a[0]);this.rt('z_ix');this.o('fdb',String(e.a[1].v));return}if(nm==='_sv'&&e.a[1].o==='num'&&e.a[1].v>0){this.gx(e.a[0]);this.rt('z_sv');this.o('fdb',String(e.a[1].v));return}if(FAST[nm]===3&&e.a.length===1){this.ref(e.f.s);this.gen(this.conv(e.a[0],T.double));this.rt('z_F'+nm);return}if(FAST[nm]&&e.a.length===1){const x=e.a[0];this.ref(e.f.s);if(FAST[nm]===2){this.gx(x);this.rt('z_X'+nm)}else{this.gen(x);this.rt('z_D'+nm)}return}}let n=0;for(let i=e.a.length-1;i>=0;i--){const x=e.a[i];if(isF(x.t)){this.gen(x);this.rt('z_fpar');n+=8}else if(isL(x.t)){this.gen(x);this.o('pshs','d');this.o('pshs','x');n+=4}else{if(this.smp(x)&&x.o==='addr'){this.gx(x);this.o('pshs','x')}else{this.gen(x);this.o('pshs','d')}n+=2}}
 if(e.f.o==='var'){this.ref(e.f.s);this.o('lbsr',e.f.s.lab)}else{this.gx(e.f.a);this.o('jsr',',x')}if(n)this.o('leas',n+',s')}
-fcon(v){this.uf=true;const b=fbytes(v,8);const k='F'+b.slice(0,5).join('_');let s=this.strs.get(k);if(!s){s={lab:'K'+(this.strs.size+1),b:b.slice(0,5),raw:1};this.strs.set(k,s)}this.f.strs.add(s);this.o('leax',s.lab+',pcr');this.rt('z_fld8')}
+fcon(v){this.uf=true;if(this.opt.basic&&Number.isInteger(v)&&v>=-128&&v<128){this.o('ldb','#'+v);this.rt('z_fcb');return}const b=fbytes(v,8);const k='F'+b.slice(0,5).join('_');let s=this.strs.get(k);if(!s){s={lab:'K'+(this.strs.size+1),b:b.slice(0,5),raw:1};this.strs.set(k,s)}this.f.strs.add(s);this.o('leax',s.lab+',pcr');this.rt('z_fld8')}
 pushv(t){if(isF(t))this.rt('z_fpsh');else if(isL(t)){this.o('pshs','d');this.o('pshs','x')}else this.o('pshs','d')}
 // 値を作る。int・ポインターは D、long は X:D、double は FAC
 gen(e){const t=e.t;switch(e.o){case'num':if(isL(t)){this.o('ldd','#'+(e.v&0xffff));this.o('ldx','#'+(Math.floor(e.v/65536)&0xffff))}else if(isF(t))this.fcon(e.v);else if(e.v===0){this.o('clra');this.o('clrb')}else this.o('ldd','#'+e.v);return;case'fnum':this.fcon(e.v);return;
@@ -221,27 +221,28 @@ const norm=(v,t)=>{if(t.k==='char')return t.u?v&255:v<<24>>24;if(isL(t)){v=Numbe
 // 数 → メモリの形 (指数、符号+仮数)
 const fbytes=(v,z)=>{const o=Array(z).fill(0);if(!v||!isFinite(v)&&isNaN(v))return o;const s=v<0;v=Math.abs(v);let e=Math.floor(Math.log2(v))+1,b=z===4?24:32;let m=Math.round(v*2**(b-e));if(m<2**(b-1)){e--;m=Math.round(v*2**(b-e))}if(m>=2**b){e++;m=Math.round(v*2**(b-e))}e+=128;if(e<=0)return o;if(e>255){e=255;m=2**b-1}o[0]=e;for(let i=0;i<b/8;i++)o[1+i]=Math.floor(m/2**(b-8-8*i))&255;o[1]=o[1]&127|(s?128:0);return o};
 // ===== つなぎ合わせ =====
+const FAST={_pS:2,_plit:2,_pI:1,_pL:1,_pt:1,_schr:1,_sstI:1,_slen:1,_sval:1,_xk:1,_fix:3,_int:3,_rnd:3,_pR:3,_sqt:3,_sin:3,_cos:3,_tan:3,_atn:3,_asn:3,_acs:3,_lg:3,_sgR:3,_sstR:3,_yR:3};
 const RT=()=>{if(G.CLIB.parts)return G.CLIB.parts;const o=[];for(const p of G.CLIB.rt.split(/^\*= .*\n/m).slice(1)){const def=[...p.matchAll(/^([A-Za-z_]\w*)\s/gm)].map(m=>m[1]);o.push({t:p,def,ref:null})}return G.CLIB.parts=o};
 const REF=/^\S*[ \t]+(?:l?b[a-z]{2}|leax|jsr)[ \t]+(z?_\w+)/gim;
 // files: [{n, src}] → {errors, mod, asm, size}
 function compile(files,opt={}){const errors=[],c=new Compiler(opt);const mac0=()=>new Map([['OSK9',{ps:null,b:lexLine('1',0,'',[])}],['OS9',{ps:null,b:lexLine('1',0,'',[])}]]);let nerr=0;
 for(const f of files){try{if(/\.a(sm)?$/i.test(f.n)){c.fns.push({n:f.n,lab:null,asm:1,keep:1,c:f.src.split('\n')});continue}c.unit(preprocess(f.src,f.n,opt,mac0()))}catch(e){if(!(e instanceof CErr))throw e;errors.push({line:e.line||0,file:e.file||f.n,msg:e.message})}}if(errors.length)return{errors};
 if(!c.G.get('main')||!c.G.get('main').fn&&!c.fns.some(f=>f.asm&&f.c.some(l=>/^_main\b/.test(l))))return{errors:[{line:0,file:files[0]&&files[0].n||'',msg:'main がありません'}]};
-c.lib=true;try{const m=mac0();if(c.uf||[...c.G.values()].some(s=>s.t&&isF(s.t)))m.set('USEFLOAT',{ps:null,b:[]});for(const n in G.CLIB.c)c.unit(preprocess(G.CLIB.c[n],n,opt,new Map(m)))}catch(e){if(!(e instanceof CErr))throw e;return{errors:[{line:e.line,file:e.file,msg:'(ライブラリ) '+e.message}]}}
+c.lib=true;try{const m=mac0();if(opt.debug)m.set('B09DBG',{ps:null,b:[]});if(opt.debug||opt.msg)m.set('B09MSG',{ps:null,b:[]});if(opt.float||c.uf||[...c.G.values()].some(s=>s.t&&isF(s.t)))m.set('USEFLOAT',{ps:null,b:[]});for(const n in G.CLIB.c)if(n!=='bas.c'||opt.basic)c.unit(preprocess(G.CLIB.c[n],n,opt,new Map(m)))}catch(e){if(!(e instanceof CErr))throw e;return{errors:[{line:e.line,file:e.file,msg:'(ライブラリ) '+e.message}]}}
 // 使うものだけを集める
 const parts=RT(),pdef=new Map();for(const p of parts)for(const d of p.def)pdef.set(d.toLowerCase(),p);const adef=new Map(),glab=new Map();for(const f of c.fns)if(f.asm){f.def=f.c.map(l=>{const m=/^([A-Za-z_]\w*)/.exec(l);return m&&m[1].toLowerCase()}).filter(Boolean);for(const d of f.def)adef.set(d,f)}for(const g of[...c.G.values(),...(c.allst||[])])if(g.lab)glab.set(g.lab.toLowerCase(),g);
-const uP=new Set(),uF=new Set(),uG=new Set(),uS=new Set(),miss=new Map(),q=[];const need=l=>{const k=l.toLowerCase();if(adef.has(k)){addF(adef.get(k));return true}if(pdef.has(k)){const p=pdef.get(k);if(!uP.has(p)){uP.add(p);for(const m of p.t.matchAll(REF))need(m[1])}return true}return false};
-const addF=f=>{if(uF.has(f))return;uF.add(f);q.push(f)},addG=s=>{if(uG.has(s))return;uG.add(s);if(s.t.k==='func'){if(s.fn)addF(s.fn);else if(!need(s.lab))miss.set(s,1)}else if(s.lab==='_errno'){}else if(!s.def&&!adef.has(s.lab.toLowerCase()))miss.set(s,1);else if(s.init)for(const r of s.init.r){const g=[...(c.grefs||[])].find(x=>x.lab===r[1]);if(g)addG(g)}};
+const uP=new Set(),uF=new Set(),uG=new Set(),uS=new Set(),miss=new Map(),q=[];const need=(l,l0)=>{const k=l.toLowerCase();if(adef.has(k)){addF(adef.get(k));return true}if(pdef.has(k)){const p=pdef.get(k);if(!uP.has(p)){uP.add(p);for(const m of p.t.matchAll(REF))need(m[1])}return true}if(glab.has(k)&&k!==l0){addG(glab.get(k));return true}return false};
+const addF=f=>{if(uF.has(f))return;uF.add(f);q.push(f)},addG=s=>{if(uG.has(s))return;uG.add(s);if(s.t.k==='func'){if(s.fn)addF(s.fn);else if(!need(s.lab,s.lab.toLowerCase()))miss.set(s,1)}else if(s.lab==='_errno'){}else if(!s.def&&!adef.has(s.lab.toLowerCase()))miss.set(s,1);else if(s.init)for(const r of s.init.r){const g=[...(c.grefs||[])].find(x=>x.lab===r[1]);if(g)addG(g)}};
 const refLines=(L,f)=>{for(const l of L){let m;if(typeof l==='string'){m=/^\S*\s+(?:l?b\w\w|leax|leay|jsr|jmp|ld\w|st\w)\s+[<>\[#]*(z?_\w+)/i.exec(l);if(m){const g=glab.get(m[1].toLowerCase());if(g)addG(g);else need(m[1])}}else if(/^(l?b|jsr)/.test(l[1])&&/^z?_/.test(l[2])){const g=glab.get(l[2].toLowerCase());if(g)addG(g);else need(l[2])}}};
-for(const f of c.fns)if(f.asm&&f.keep)addF(f);addG(c.G.get('main'));if(c.G.get('exit'))addG(c.G.get('exit'));need('z_stkov');need('__exit');while(q.length){const f=q.shift();for(const s of f.refs||[])addG(s);for(const s of f.strs||[])uS.add(s);refLines(f.c,f)}for(const g of uG)if(g.init)for(const r of g.init.r)for(const s of c.strs.values())if(s.lab===r[1])uS.add(s);
+for(const f of c.fns)if(f.asm&&f.keep)addF(f);addG(c.G.get('main'));if(c.G.get('exit'))addG(c.G.get('exit'));if(opt.basic)addG(c.G.get('subrun'));need('z_stkov');need('__exit');while(q.length){const f=q.shift();for(const s of f.refs||[])addG(s);for(const s of f.strs||[])uS.add(s);refLines(f.c,f)}for(const g of uG)if(g.init)for(const r of g.init.r)for(const s of c.strs.values())if(s.lab===r[1])uS.add(s);
 if(miss.size)return{errors:[...miss.keys()].map(s=>({line:s.k0?s.k0.line:0,file:s.k0?s.k0.file:'',msg:(s.t.k==='func'?'関数がありません: ':'変数の中身がありません: ')+s.n}))};
 // データの配置: 作業用、小さい変数 (DP で届く所)、残り
 const WORK='_errno rmb 2\nz_stklim rmb 2\nz_memend rmb 2\nz_icfn rmb 2\nz_sg rmb 1\nz_sg2 rmb 1\nz_ct rmb 1\nz_dv rmb 2\nz_la rmb 4\nz_lb rmb 4\nz_lr rmb 4\nz_fe rmb 1\nz_fm rmb 4\nz_fs rmb 1\nz_fg rmb 1\nz_ae rmb 1\nz_am rmb 4\nz_as rmb 1\nz_ag rmb 1\nz_ex rmb 2\nz_pr rmb 8\nz_mb rmb 1';
 const WN=new Set(WORK.split('\n').map(l=>l.split(' ')[0]));const ds=[...uG].filter(g=>g.t.k!=='func'&&!WN.has(g.lab)&&!adef.has(g.lab.toLowerCase()));ds.sort((a,b)=>(a.t.z>8)-(b.t.z>8)||(b.init?1:0)-(a.init?1:0));let off=60;const dp=new Set(WN);const D=[];for(const g of ds){if(!g.t.z)return{errors:[{line:0,file:'',msg:'大きさがわかりません: '+g.n}]};if(off+g.t.z<=250&&g.t.z<=8)dp.add(g.lab);off+=g.t.z;D.push(`${g.lab} rmb ${g.t.z}`)}
 const op=s=>s.replace(/\u0001([^\u0002]*)\u0002(-?\d+)\u0003/g,(_,l,k)=>{const z=+k?(+k>0?'+'+k:k):'';return dp.has(l)&&+k>=0&&+k<9?'<'+l+z:l+z+',y'}).replace(/\u0004([^\u0002]*)\u0002(-?\d+)\u0003/g,(_,l,k)=>l+(+k?(+k>0?'+'+k:k):'')+',y');
-let ST=opt.stack||(2048+(c.uf?512:0));const name=opt.name||'a.out';const O=[' use os9defs',` mod eom,modnam,$11,$81,cstart,dsize`,WORK,...D,'_dend equ .',` rmb ${ST}`,'dsize equ .',`modnam fcs "${name}"`,' fcb 1'];
-{O.push(...START.replace('@NAME@',name).split('\n'));const code=[];
-for(const f of c.fns)if(uF.has(f))for(const l of f.c)code.push(typeof l==='string'?l:[l[0],l[1],op(l[2])]);peep(code);
+let ST=opt.stack||(2048+(c.uf?512:0));const name=opt.name||'a.out';const O=[' use os9defs',` mod eom,modnam,$11,$81,cstart,dsize`,WORK,...D,'_dend equ .',` rmb ${ST}`,'dsize equ .',`modnam fcs "${name}"`,' fcb 1',...(opt.basic?[' fcc "B9"',' fdb subent']:[])];
+{O.push(...START.replace('@NAME@',name).split('\n'),...(opt.basic?SUBENT.split('\n'):[]));const code=[];
+if([...uP].some(p=>p.def.includes('z_fld5')))need('z_fl5p');for(const f of c.fns)if(uF.has(f))for(const l of f.c)code.push(typeof l==='string'?l:[l[0],l[1],op(l[2])]);peep(code);
 const S=[];for(const s of uS)S.push(s.raw||!s.b.length?`${s.lab} fcb ${(s.raw?s.b:[0]).join(',')}`:`${s.lab} fcb ${s.b.concat(0).join(',')}`);
 const I=['initab equ *'],R1=[],R2=[];for(const g of ds)if(g.init&&g.init.b.some(v=>v)){I.push(` fdb ${g.init.b.length},${g.lab}`);for(let i=0;i<g.init.b.length;i+=16)I.push(' fcb '+g.init.b.slice(i,i+16).join(','))}for(const g of ds)if(g.init)for(const[o,l,k,tx]of g.init.r)(tx?R1:R2).push(` fdb ${g.lab}+${o}+1,${l}+${k}`);I.push(' fdb 0',...R1,' fdb 0',...R2,' fdb 0');
 const build=()=>[...O,...code.map((l,i)=>typeof l==='string'?l:(l[0]||'')+' '+l[1]+' '+l[2]+(/^lb/.test(l[1])?' *'+i:'')),...[...uP].map(p=>p.t),...S,...I,' emod','eom equ *'].join('\n');
@@ -250,12 +251,58 @@ let r=G.Asm6809.assemble(build(),{use:opt.use||(()=>opt.defs||'')});if(r.errors.
 for(let ps=0;ps<4;ps++){let ch=0;for(const x of r.list){const m=/^\s*lb(ra|sr|[a-z][a-z]) (\w+) \*(\d+)$/.exec(x.raw);if(!m)continue;const v=r.sym.get(m[2].toUpperCase());if(v!==undefined&&Math.abs(v-x.a)<118){code[+m[3]][1]=code[+m[3]][1].slice(1);ch++}}if(!ch)break;r=G.Asm6809.assemble(build(),{use:opt.use||(()=>opt.defs||'')});if(r.errors.length)return{errors:r.errors.map(e=>({line:0,file:'(asm)',msg:e.msg+' | '+e.raw})),asm:build()}}
 return{errors:[],mod:r.mods[0],asm:build(),data:r.sym.get('_DEND'),code:r.mods[0].length,r}}
 }
+// BASIC09 の RUN から呼ばれる入口: 呼び出し元のスタックの下に自分のデータの場所を作る (256 の境に合わせる)
+const SUBENT=`subent pshs y,u,dp
+ ldd <z_stklim
+ ldu <z_memend
+ tfr s,x
+ pshs d
+ pshs u
+ tfr s,d
+ subd #_dend
+ clrb
+ pshs d
+ subd 4,s
+ blo subov
+ cmpd #600
+ blo subov
+ ldy ,s
+ ldd 4,s
+ leas ,y
+ pshs x,u,d
+ tfr y,d
+ tfr a,dp
+ lbsr cinit
+ puls d
+ std <z_stklim
+ puls x,u
+ stu <z_memend
+ pshs x
+ leax 7,x
+ pshs x
+ ldu #0
+ lbsr _subrun
+ ldx 2,s
+ leas ,x
+ puls y,u,dp
+ tstb
+ beq subok
+suberr orcc #1
+ rts
+subok andcc #$FE
+ rts
+subov leas ,x
+ puls y,u,dp
+ ldb #57
+ bra suberr`;
 const START=`* U=データの始まり Y=上端 X=引数 D=長さ
 cstart pshs y,x,d
  tfr u,y
  tfr u,d
  tfr a,dp
- leax ,y
+ lbsr cinit
+ bra cst7
+cinit leax ,y
 cst1 clr ,x+
  tfr x,d
  pshs y
@@ -289,12 +336,13 @@ cst4 ldd ,x++
  puls x
  bra cst4
 cst6 ldd ,x++
- beq cst7
+ beq cst8
  leau d,y
  tfr y,d
  addd ,x++
  std -1,u
  bra cst6
+cst8 rts
 cst7 ldd 4,s
  std <z_memend
  leax _dend+64,y
@@ -353,6 +401,6 @@ cst15 clra
  lbsr _exit
 modnmz fcn "@NAME@"`;
 // 小さな無駄を取る
-function peep(c){const A=l=>Array.isArray(l);for(let i=0;i+1<c.length;i++){const a=c[i],b=c[i+1];if(!A(a)||!A(b))continue;if(a[1]==='std'&&b[1]==='ldd'&&a[2]===b[2]&&!b[0]&&a[2][0]!=='>'&&!/[+\[]/.test(a[2].replace(/<\w+\+\d/,'')) ){c.splice(i+1,1);i--;continue}if(a[1]==='tfr'&&a[2]==='x,d'&&b[1]==='tfr'&&b[2]==='d,x'&&!b[0]){c.splice(i+1,1);i--;continue}if(a[1]==='lbra'&&b[0]&&b[0]===a[2]&&!a[0]){c.splice(i,1);i-=2;if(i<-1)i=-1;continue}if(a[1]==='lbra'&&b[1]&&!b[0]){c.splice(i+1,1);i--;continue}}}
+function peep(c){const A=l=>Array.isArray(l);for(let i=0;i+1<c.length;i++){const a=c[i],b=c[i+1];if(A(a)&&A(b)&&!b[0]&&a[1]==='lbsr'&&a[2]==='z_fld5'&&b[1]==='lbsr'&&b[2]==='z_fpsh'){a[2]='z_fl5p';c.splice(i+1,1)}}for(let i=0;i+1<c.length;i++){const a=c[i],b=c[i+1];if(!A(a)||!A(b))continue;if(a[1]==='std'&&b[1]==='ldd'&&a[2]===b[2]&&!b[0]&&a[2][0]!=='>'&&!/[+\[]/.test(a[2].replace(/<\w+\+\d/,'')) ){c.splice(i+1,1);i--;continue}if(a[1]==='tfr'&&a[2]==='x,d'&&b[1]==='tfr'&&b[2]==='d,x'&&!b[0]){c.splice(i+1,1);i--;continue}if(a[1]==='lbra'&&b[0]&&b[0]===a[2]&&!a[0]){c.splice(i,1);i-=2;if(i<-1)i=-1;continue}if(a[1]==='lbra'&&b[1]&&!b[0]){c.splice(i+1,1);i--;continue}}}
 G.CC={compile,fbytes,CErr};G.CLIB=G.CLIB||{h:{},c:{},rt:''};
 })(typeof window!=='undefined'?window:globalThis);

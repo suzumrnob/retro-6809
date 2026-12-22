@@ -1292,11 +1292,10 @@ _modload pshs y,u
          asla
          ora 11,s
          os9 F$Load
-         tfr u,d
-         puls y,u
          bcs z_mlo1
-         rts
-z_mlo1    ldb #216
+         tfr u,d
+         puls y,u,pc
+z_mlo1   puls y,u
          lbra z_errst
 *= munlink
 _munlink pshs y,u
@@ -1467,3 +1466,260 @@ _modcall pshs y,u,dp
          ldd 9,s
          jsr ,x
          puls y,u,dp,pc
+*= fld5       BASIC09 の REAL (指数 2 の補数、仮数、最後のビットが符号)
+z_fld5   ldd ,x
+         tstb
+         beq z_fld50
+         eora #$80
+         std <z_fe
+         ldd 2,x
+         std <z_fm+1
+         lda 4,x
+         clrb
+         lsra
+         rorb
+         asla
+         std <z_fm+3
+         rts
+z_fld50  lbra z_fzer
+*= fst5
+z_fst5   ldd <z_fm+2          31 ビットに丸める
+         addd #1
+         std <z_fm+2
+         bcc z_fst51
+         ldd <z_fm
+         addd #1
+         std <z_fm
+         bcc z_fst51
+         ror <z_fm
+         inc <z_fe
+z_fst51  lda <z_fe
+         beq z_fst50
+         eora #$80
+         ldb <z_fm
+         std ,x
+         lda <z_fm+1
+         sta 2,x
+         lda <z_fm+2
+         ldb <z_fm+3
+         andb #$FE
+         tst <z_fs
+         bpl z_fst52
+         incb
+z_fst52  std 3,x
+         rts
+z_fst50  clra
+         clrb
+         std ,x
+         std 2,x
+         sta 4,x
+         rts
+*= xcall      _xcall(n, 番地, 大きさ, ...) _xent の部品を BASIC09 の決まりで呼ぶ。戻り A=CC B=エラー
+__xcall  pshs y,u,dp
+         ldb 8,s
+         lda #4
+         mul
+         addd #9
+         leax d,s
+         ldb 8,s
+         aslb
+         incb
+z_xc1    ldu ,--x
+         pshs u
+         decb
+         bne z_xc1
+         ldx __xent,y
+         jsr ,x
+         tfr cc,a
+         tfr d,x
+         ldb 1,s
+         lda #4
+         mul
+         addd #2
+         leas d,s
+         tfr x,d
+         puls y,u,dp,pc
+*= devio      _dput(c) _dget() 開発用の装置
+__dput   lda 3,s
+         sta $FD30
+         rts
+__dget   clra
+         ldb $FD30
+         rts
+*= spread     _spread(引数の並び, 関数) n と引数を積み直して呼ぶ
+__spread pshs u
+         ldx 4,s
+         ldu 4,s
+         ldb 1,x
+         lda #4
+         mul
+         addd #2
+         leax d,x
+         ldd 6,s
+         pshs d,u
+         tfr s,u
+z_spr1   ldd ,--x
+         pshs d
+         cmpx 2,u
+         bne z_spr1
+         jsr [,u]
+         leas 4,u
+         puls u,pc
+*= fcb        B を FAC に
+z_fcb    sex
+         lbra z_itof
+*= fl5p
+z_fl5p   lbsr z_fld5
+         lbra z_fpsh
+*= ix         添字の検査。後ろに続く 2 バイトが要素の数
+z_ix     ldx ,s
+         cmpd ,x++
+         bhs z_ix1
+         stx ,s
+         rts
+z_ix1    ldd #55
+         pshs d
+         lbsr __err
+*= st         文の始まり。後ろに続く 2 バイトが文の番号
+z_st     ldx ,s
+         ldd ,x++
+         stx ,s
+         std __ln,y
+         ldd __tr,y
+         beq z_st1
+         lbsr __tc
+z_st1    rts
+*= x_pS
+z_X_pS pshs x
+         lbsr __pS
+         leas 2,s
+         rts
+*= x_plit
+z_X_plit pshs x
+         lbsr __plit
+         leas 2,s
+         rts
+*= d_pI
+z_D_pI pshs d
+         lbsr __pI
+         leas 2,s
+         rts
+*= d_pL
+z_D_pL pshs d
+         lbsr __pL
+         leas 2,s
+         rts
+*= d_pt
+z_D_pt pshs d
+         lbsr __pt
+         leas 2,s
+         rts
+*= d_schr
+z_D_schr pshs d
+         lbsr __schr
+         leas 2,s
+         rts
+*= d_sstI
+z_D_sstI pshs d
+         lbsr __sstI
+         leas 2,s
+         rts
+*= d_slen
+z_D_slen pshs d
+         lbsr __slen
+         leas 2,s
+         rts
+*= d_sval
+z_D_sval pshs d
+         lbsr __sval
+         leas 2,s
+         rts
+*= d_xk
+z_D_xk pshs d
+         lbsr __xk
+         leas 2,s
+         rts
+*= f_fix
+z_F_fix lbsr z_fpar
+         lbsr __fix
+         leas 8,s
+         rts
+*= f_int
+z_F_int lbsr z_fpar
+         lbsr __int
+         leas 8,s
+         rts
+*= f_rnd
+z_F_rnd lbsr z_fpar
+         lbsr __rnd
+         leas 8,s
+         rts
+*= f_pR
+z_F_pR lbsr z_fpar
+         lbsr __pR
+         leas 8,s
+         rts
+*= f_sqt
+z_F_sqt lbsr z_fpar
+         lbsr __sqt
+         leas 8,s
+         rts
+*= f_sin
+z_F_sin lbsr z_fpar
+         lbsr __sin
+         leas 8,s
+         rts
+*= f_cos
+z_F_cos lbsr z_fpar
+         lbsr __cos
+         leas 8,s
+         rts
+*= f_tan
+z_F_tan lbsr z_fpar
+         lbsr __tan
+         leas 8,s
+         rts
+*= f_atn
+z_F_atn lbsr z_fpar
+         lbsr __atn
+         leas 8,s
+         rts
+*= f_asn
+z_F_asn lbsr z_fpar
+         lbsr __asn
+         leas 8,s
+         rts
+*= f_acs
+z_F_acs lbsr z_fpar
+         lbsr __acs
+         leas 8,s
+         rts
+*= f_lg
+z_F_lg lbsr z_fpar
+         lbsr __lg
+         leas 8,s
+         rts
+*= f_sgR
+z_F_sgR lbsr z_fpar
+         lbsr __sgR
+         leas 8,s
+         rts
+*= f_sstR
+z_F_sstR lbsr z_fpar
+         lbsr __sstR
+         leas 8,s
+         rts
+*= f_yR
+z_F_yR lbsr z_fpar
+         lbsr __yR
+         leas 8,s
+         rts
+*= svi        文字列の変数の写しを作る。X=番地、後ろに最大の長さ
+z_sv     ldd [,s]
+         pshs d
+         pshs x
+         lbsr __sv
+         leas 4,s
+         puls x
+         leax 2,x
+         jmp ,x

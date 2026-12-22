@@ -12,7 +12,7 @@ vars=vars.split('\n').filter(l=>!/^\*/.test(l)).join('\n');
 const t=` use defs.asm\n mod eom,modnam,$11,$81,START,dsize\nlptr rmb 2\n${vars}\nline rmb 256\n${+extra?'buf rmb '+extra+'\n':''} rmb 300\ndsize equ .\nmodnam fcs "${name}"\n fcb 1\nSTART leay line,u\n sty lptr\n${code}\n${[...use].map(p=>p.t).join('')}\n emod\neom equ *\n`;
 const r=Asm6809.assemble(t,{use:rd});show(name,r);return r.mods[0]}
 export function build(){const k=kernel(),files={};for(const p of rd('cmds.asm').split(/^\*@ /m).slice(1)){const[h,...b]=p.split('\n'),[name,ex]=h.trim().split(/\s+/);const m=command(name,ex,b.join('\n'));if(m)files['CMDS/'+name]=m}
-{const r=CC.compile([{n:'edit.c',src:rd('edit.c')}],{name:'edit',defs:rd('defs.asm')});for(const e of r.errors){console.log('edit.c',e.line,e.msg);bad++}if(r.mod)files['CMDS/edit']=r.mod}return{k,files}}
+for(const n of['edit','basic09']){const r=CC.compile([{n:n+'.c',src:rd(n+'.c')}],{name:n,defs:rd('defs.asm')});for(const e of r.errors){console.log(n+'.c',e.line,e.msg);bad++}if(r.mod)files['CMDS/'+n]=r.mod}{const r=Asm6809.assemble(rd('subs.asm'),{use:()=>rd('defs.asm')});show('subs',r);r.mods.forEach((m,i)=>files['CMDS/'+['inkey','syscall'][i]]=m)}return{k,files}}
 if(process.argv[1].endsWith('os9.mjs')){const{k,files}=build();if(bad){console.log('エラー',bad);process.exit(1)}
 const b64=x=>Buffer.from(x).toString('base64'),o={boot:b64(k.bin),cmds:{},text:{}};for(const f in files)o.cmds[f]=b64(files[f]);for(const f of['startup','help','motd'])if(rd(f)!==null)o.text[f==='startup'?'startup':'SYS/'+f]=rd(f);
 o.text['DEFS/os9defs']=rd('defs.asm');for(const h in CLIB.h)o.text['DEFS/'+h]=CLIB.h[h];o.text['SYS/edit.c']=rd('edit.c').replace(/\/\*[^*]*[^\x00-\x7e][^*]*\*\//g,'');

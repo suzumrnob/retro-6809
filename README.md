@@ -8,7 +8,8 @@
 |---|---|
 | 6809 の CPU、アセンブラ、モニター、画面 | 使えます |
 | OS-9 互換の OS（自作）、OS-9 用のアセンブラ、C、エディター | 使えます |
-| BASIC09 互換の言語、Modula-2 | 予定 |
+| BASIC09 互換の言語 | 使えます |
+| Modula-2 | 予定 |
 | お手元の NitrOS-9 のイメージの起動 | 予定 |
 
 富士通の ROM、Microware の OS-9 や BASIC09 は入っていません。
@@ -20,7 +21,7 @@
 - モジュール: `F$Link` `F$Load` `F$UnLink`。実行中に名前でさがし、なければ円盤から読み込む
 - プロセス: 12 個まで。`F$Fork` `F$Wait` `F$Chain` `F$Send` `F$Icpt` `F$Sleep`。1/60 秒の割り込みで順番を替え、MMR でプロセスごとに 48KB の空間を持つ
 - 入出力: `/h0` `/d0` `/d1` `/term` `/p` `/nil` `/pipe`。階層ディレクトリ、行の編集、パイプ
-- シェルと 32 本の命令: `dir` `list` `copy` `procs` `mdir` `ident` `edit` `cc` `asm` など
+- シェルと 35 本の命令: `dir` `list` `copy` `procs` `mdir` `ident` `edit` `cc` `asm` など
 
 OS-9 と違う所:
 
@@ -42,6 +43,17 @@ OS-9 と違う所:
 - ない機能: ビットフィールド、構造体の値渡し
 - `os9/edit.c`（画面エディター）は、この C で書いてあります
 
+## BASIC09 互換の言語
+
+`b09.js` は、公開されている [BASIC09 のマニュアル](https://nitros9.sourceforge.io/wiki/index.php/BASIC09_Programming_Language_Reference_Manual)に合わせて一から作った言語です。Microware の BASIC09 は含みません。`basic09` と打つと「B:」「E:」「D:」の画面で、編集・実行・デバッグができます。
+
+- 手続きを C に直し、上の C コンパイラーで 6809 の機械語にします（I コードは使いません）。REAL と文字列のメモリの中の形、`RUN` の引数の渡し方は BASIC09 に合わせました
+- `RUN` の相手が作業場所になければ、OS-9 のモジュールとして探して呼びます（動的リンク）
+- `PACK` した手続きは、シェルから名前で動くモジュールになります。呼んでいる手続きが作業場所にあれば一緒に入ります
+- 編集と、手続きを機械語に直す所は JavaScript で動きます。実行は 6809 です
+
+BASIC09 と違う所: `LIST` に I コードの番地は出ません。全部の手続きを 1 つにまとめるので、およそ 40KB を超えるプログラムは動きません。大きいものはデバッグなしで動かします。桁の多い REAL の表示は、本物と違うことがあります。本物の BASIC09 と並べて動かしてはいません。
+
 ## 構成
 
 ビルドの要らない JavaScript です。`index.html` を開くと動きます。
@@ -53,6 +65,7 @@ OS-9 と違う所:
 - `rom/monitor.asm` ROM。`node tools/build.mjs` で `rom.js` を作る
 - `os9/kernel.asm` `os9/io.asm` OS の本体、`os9/cmds.asm` シェルと命令。`node tools/os9.mjs` で `os9disk.js` を作る
 - `cc.js` C コンパイラー、`clib/` ライブラリとヘッダー。`node tools/clib.mjs` で `clib.js` を作る
+- `b09.js` BASIC09 互換の言語、`clib/bas.c` その実行時ライブラリ、`os9/basic09.c` 対話の画面
 - `osc.js` OS の中の `cc` `asm` と、ページ側のコンパイラーをつなぐ装置
 - `rbf.js` `osdisk.js` ページ側のディスクの読み書きと、最初の円盤作り
 - `app.js` 画面と実行の制御
@@ -66,9 +79,12 @@ OS-9 と違う所:
     node test/os9.test.mjs
     node test/crt.test.mjs
     node test/c.test.mjs
+    node test/b09.test.mjs
     node test/cpu.test.mjs <結果.json>
 
 C は、でたらめに作った式と代入のプログラム（1 本に 75 文、60 本）を gcc でも動かし、`int` を 16 ビットにそろえて結果が同じになることを確かめました。言語の機能と小数のテストも gcc の結果と比べています。
+
+BASIC09 は、公開されている BASIC09 のサンプル集（同梱していません）でも確かめました。38 本のうち、行の途中が欠けている 1 本を除いて機械語に直せました。同じサンプル集のテストのプログラムは 135 項目がすべて PASS になります。グラフィックスの部品（gfx2 など）を使うものは、部品がないので動きません。
 
 CPU は、別の 6809 エミュレータ（PyPI の [MC6809](https://pypi.org/project/MC6809/)）で、でたらめな命令 約 12 万件を動かした結果と比べました（`tools/cpuref.py` で結果を作ります）。違いが残ったのは DAA の V、SEX、PSHU・PULU の S の 4 命令です。どれも MC6809 のデータシートの説明に合わせてあります。サイクル数は比べた相手と合わない所があり、データシートの表に合わせました。実機では確かめていません。
 

@@ -197,7 +197,7 @@ static char *_ultos(p, v, b, up) register char *p; unsigned long v;
     return p;
 }
 #ifdef USEFLOAT
-static double _tens(n)
+double _tens(n)
 {
     double r, b; int m;
     m = n < 0; if (m) n = -n;
@@ -206,7 +206,7 @@ static double _tens(n)
     return m ? 1.0 / r : r;
 }
 /* v を 10 進の数字 n 桁に。戻りは 10 の何乗か */
-static _digs(v, n, s) double v; register char *s;
+_digs(v, n, s) double v; register char *s;
 {
     int e, d, i;
     if (v == 0.0) { while (n-- > 0) *s++ = '0'; *s = 0; return 0; }
@@ -223,7 +223,7 @@ static _digs(v, n, s) double v; register char *s;
     *s = 0;
     return e;
 }
-static char *_fcvt(v, c, pr, b, alt) double v; char *b;
+char *_fcvt(v, c, pr, b, alt) double v; char *b;
 {
     register char *p; char dg[60]; int e, i, n, g;
     p = b; g = 0;

@@ -118,7 +118,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </div>
 <div class="pane" id="p-asm">
 <div class="bar" style="margin-bottom:8px">
-<select id="lang" aria-label="言語"><option value="asm">アセンブラ</option><option value="c">C</option></select>
+<select id="lang" aria-label="言語"><option value="asm">アセンブラ</option><option value="c">C</option><option value="b09">BASIC09</option></select>
 <select id="sample" aria-label="サンプル"></select>
 <button id="asm">アセンブル</button>
 <button id="asmrun" class="pri">アセンブルして実行</button>
@@ -146,7 +146,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <p class="hint">中身はこのブラウザに自動で保存されます。イメージの形は OS-9 の標準（RBF、.dsk/.os9）で、OS-9 の本体が入っていない円盤は /d0・/d1 で読み書きできます（1 クラスタ 1 セクタのもの）。</p>
 </div>
 <div class="pane help" id="p-help" hidden>
-<p>MC6809（2 MHz）を積んだ、富士通 FM-11 風の機械です。FM-11 そのものではなく、画面の見え方とメモリの切り替え方を参考にした自作の機械です。左上で「OS-9 互換の OS」と「モニター」を選べます。プログラムはアセンブラと C で書けます。BASIC09・Modula-2 はこのあと載せていきます（作成中）。</p>
+<p>MC6809（2 MHz）を積んだ、富士通 FM-11 風の機械です。FM-11 そのものではなく、画面の見え方とメモリの切り替え方を参考にした自作の機械です。左上で「OS-9 互換の OS」と「モニター」を選べます。プログラムはアセンブラ、C、BASIC09 互換の言語で書けます。Modula-2 はこのあと載せていきます（作成中）。</p>
 <h3>OS-9 互換の OS</h3>
 <p>システムコールの番号と渡し方、モジュールとディスクの形を OS-9 レベル 2 に合わせた、自作の OS です。Microware の OS-9 そのものではないので、すべての機能はそろっていません。Enter で実行、ESC は入力の終わり、Ctrl+C は中断、Ctrl+A は前の行の呼び戻しです。大文字・小文字は区別しません。</p>
 <table>
@@ -162,6 +162,7 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <tr><td>free　mfree　date t</td><td>円盤の空き / メモリの空き / 日付と時刻</td></tr>
 <tr><td>edit f</td><td>画面で直すエディター。^S 保存 ^Q 終わり ^F さがす ^K 行を切り取る ^Y 貼る。矢印、PageUp・PageDown、Home も使えます</td></tr>
 <tr><td>cc f.c　asm f.a</td><td>C コンパイラー / アセンブラ（下に説明）</td></tr>
+<tr><td>basic09</td><td>BASIC09 互換の言語（下に説明）</td></tr>
 <tr><td>help</td><td>命令の一覧（英語）</td></tr>
 <tr><td>a ! b</td><td>パイプ。例 <code>list sys/help ! dump</code></td></tr>
 <tr><td>a &amp;　a ; b　(a; b)</td><td>うしろで動かす / 続けて / まとめて</td></tr>
@@ -169,6 +170,19 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 <tr><td>/h0 /d0 /d1 /term /p /nil</td><td>ハードディスク / フロッピー / 画面とキー / プリンタ（下に出ます）/ 捨てる</td></tr>
 </table>
 <p>命令を書いたファイルは、名前を打てば実行できます。起動すると /h0/startup を実行します。よく出るエラー: 214 使えない（属性・種類が違う）、215 名前が正しくない、216 ない、218 もうある、221 モジュールがない、207 メモリが足りない。</p>
+<h3>BASIC09</h3>
+<p>OS-9 の中で <code>basic09</code> と打つと「B:」が出ます。公開されている BASIC09 のマニュアルに合わせて一から作ったもので、Microware の BASIC09 ではありません。手続き（PROCEDURE）を直訳して 6809 の機械語にします。「プログラム」タブで BASIC09 を選んでも書けます。</p>
+<table>
+<tr><td>e 名前</td><td>編集。「E:」で、空白に続けて打つと行が入り、番号に続けて打つと番号順に入ります。Enter 次の行、- 前、-* 先頭、l* 一覧、d 消す、s/探す/、c/前/後/、r 番号の付け直し、q 終わり</td></tr>
+<tr><td>run 名前(値,…)</td><td>実行。エラーや PAUSE で止まると「D:」になります</td></tr>
+<tr><td>list　dir　mem</td><td>一覧（字下げ付き）/ 手続きの一覧 / 大きさ</td></tr>
+<tr><td>save* &gt;f　load f</td><td>まとめて保存 / 読み込み（ふつうの文字のファイル）</td></tr>
+<tr><td>pack 名前</td><td>OS-9 のモジュールにして /h0/CMDS へ。シェルから名前で動き、ほかの手続きからは RUN で呼べます</td></tr>
+<tr><td>kill　rename　chd　chx　$命令　bye</td><td>消す / 名前を変える / 移る / シェルの命令 / 終わり</td></tr>
+<tr><td>D: の中で</td><td>print 変数、let 変数:=値、state、list、step 数、tron、troff、cont、q</td></tr>
+</table>
+<p>型は BYTE INTEGER REAL BOOLEAN STRING[n] と、TYPE で作るレコード。配列は 3 次元まで。文は IF～THEN～ELSE～ENDIF、FOR～NEXT、WHILE～ENDWHILE、REPEAT～UNTIL、LOOP～EXITIF～ENDLOOP、GOSUB、ON、ON ERROR GOTO、RUN、DATA・READ、PRINT USING、OPEN・CREATE・GET・PUT・SEEK など。1 行に続けるときは「\」で区切ります。RUN の相手が作業場所になければ、OS-9 のモジュールとして探し（動的リンク）、BASIC09 と同じ形で番地と大きさを渡します。部品として <code>inkey</code>（打たれた 1 文字）と <code>syscall</code> が入っています。</p>
+<p>手続きは全部まとめて機械語になるので、とても大きなプログラム（およそ 40KB を超えるもの）は動きません。</p>
 <h3>C</h3>
 <p>「プログラム」で C を選ぶか、OS-9 の中で <code>edit hello.c</code> → <code>cc hello.c</code> → <code>hello</code> と打ちます。コンパイラーの本体はページの中で動き、できたモジュールは 6809 で動きます。</p>
 <table>
@@ -303,22 +317,24 @@ kbd{font:600 13px "IBM Plex Mono",monospace;background:var(--pan2);border:1px so
 </section>
 </div>
 </main>
-<script src="fonts.js?v=3"></script>
-<script src="fonts-kana.js?v=3"></script>
-<script src="cpu.js?v=3"></script>
-<script src="asm.js?v=3"></script>
-<script src="screen.js?v=3"></script>
-<script src="rom.js?v=3"></script>
-<script src="devices.js?v=3"></script>
-<script src="samples.js?v=3"></script>
-<script src="samples-os9.js?v=3"></script>
-<script src="samples-c.js?v=3"></script>
-<script src="clib.js?v=3"></script>
-<script src="cc.js?v=3"></script>
-<script src="rbf.js?v=3"></script>
-<script src="os9disk.js?v=3"></script>
-<script src="osdisk.js?v=3"></script>
-<script src="osc.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="fonts.js?v=4"></script>
+<script src="fonts-kana.js?v=4"></script>
+<script src="cpu.js?v=4"></script>
+<script src="asm.js?v=4"></script>
+<script src="screen.js?v=4"></script>
+<script src="rom.js?v=4"></script>
+<script src="devices.js?v=4"></script>
+<script src="samples.js?v=4"></script>
+<script src="samples-os9.js?v=4"></script>
+<script src="samples-c.js?v=4"></script>
+<script src="clib.js?v=4"></script>
+<script src="cc.js?v=4"></script>
+<script src="rbf.js?v=4"></script>
+<script src="os9disk.js?v=4"></script>
+<script src="osdisk.js?v=4"></script>
+<script src="b09.js?v=4"></script>
+<script src="samples-b09.js?v=4"></script>
+<script src="osc.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

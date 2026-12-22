@@ -1,0 +1,7 @@
+PROCEDURE outside
+PARAM n:INTEGER; s:STRING[80]
+DIM i:INTEGER; t(20):STRING
+FOR i:=1 TO 20 \ t(i):=STR$(i) \ NEXT i
+PRINT "outside got "; n; " "; s; " "; t(20)
+n:=n*2 \ s:=s+"!"
+IF n>1000 THEN ERROR(200) \ ENDIF
