@@ -117,4 +117,8 @@ CPU は、別の 6809 エミュレータ（PyPI の [MC6809](https://pypi.org/pr
 
 retro-6809 のコードの多くは、AI（Claude）が著者の指示を受けて書いたものです。
 
+retro-6809 自身のコードは [MIT License](LICENSE) です（Copyright (c) 2026 suzumrnob）。使う、直す、配る、売るなど自由にできます。条件は、この表示を残すことだけです。
+
+次の部品には、それぞれの条件があり、上の MIT License の対象ではありません。
+
 - 文字の形: Daniel Hepper 氏の font8x8（パブリックドメイン）、美咲フォント（Num Kadoma 氏、自由に利用・改変・再配布可）
