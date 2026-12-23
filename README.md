@@ -115,4 +115,6 @@ CPU は、別の 6809 エミュレータ（PyPI の [MC6809](https://pypi.org/pr
 
 ## ライセンスの表示
 
+retro-6809 のコードの多くは、AI（Claude）が著者の指示を受けて書いたものです。
+
 - 文字の形: Daniel Hepper 氏の font8x8（パブリックドメイン）、美咲フォント（Num Kadoma 氏、自由に利用・改変・再配布可）
